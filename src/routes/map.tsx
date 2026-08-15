@@ -33,7 +33,7 @@ const pinTone = {
 };
 
 function MapPage() {
-  const [active, setActive] = useState<Pin>(mapPins[0]);
+  const [active, setActive] = useState<Pin>(mapPins[0]!);
 
   return (
     <AppShell>
