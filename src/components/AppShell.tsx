@@ -1,12 +1,47 @@
 import { Link } from "@tanstack/react-router";
-import { Radio, MessageSquare, Map, Bot, Siren, BatteryMedium, Wifi } from "lucide-react";
+import {
+  Radio,
+  MessageSquare,
+  Map,
+  Bot,
+  Siren,
+  BatteryMedium,
+  Wifi,
+  Menu,
+  Home,
+  Settings,
+  Info,
+  Palette,
+  Languages,
+  UserRound,
+} from "lucide-react";
 import type { ReactNode } from "react";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+  SheetClose,
+} from "@/components/ui/sheet";
 
-const nav = [
-  { to: "/", label: "SOS", icon: Siren },
-  { to: "/mesh", label: "Mesh", icon: MessageSquare },
+const leftNav = [
+  { to: "/", label: "Home", icon: Home },
+  { to: "/mesh", label: "Chats", icon: MessageSquare },
+] as const;
+
+const rightNav = [
   { to: "/map", label: "Map", icon: Map },
   { to: "/assistant", label: "Aid AI", icon: Bot },
+] as const;
+
+const menu = [
+  { to: "/profile", label: "Profile", icon: UserRound, note: "Your mesh identity" },
+  { to: "/settings", label: "Settings", icon: Settings, note: "Radio, relay & privacy" },
+  { to: "/appearance", label: "Appearance", icon: Palette, note: "Theme & readability" },
+  { to: "/language", label: "Language", icon: Languages, note: "Offline language packs" },
+  { to: "/about", label: "About us", icon: Info, note: "Why BeaconMesh exists" },
 ] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -26,7 +61,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </span>
           </Link>
           <div className="flex items-center gap-3 text-muted-foreground">
-            <span className="flex items-center gap-1.5 text-xs">
+            <span className="hidden items-center gap-1.5 text-xs sm:flex">
               <span className="h-2 w-2 animate-pulse rounded-full bg-safe" />
               <span className="label-mono text-safe">mesh live</span>
             </span>
@@ -38,6 +73,36 @@ export function AppShell({ children }: { children: ReactNode }) {
               <BatteryMedium className="h-3.5 w-3.5" />
               62%
             </span>
+            <Sheet>
+              <SheetTrigger
+                aria-label="Open menu"
+                className="rounded-md border border-border/70 p-1.5 text-foreground transition-colors hover:bg-secondary/60"
+              >
+                <Menu className="h-4 w-4" />
+              </SheetTrigger>
+              <SheetContent side="right" className="w-[86%] sm:max-w-sm">
+                <SheetHeader>
+                  <SheetTitle className="font-display tracking-tight">Features</SheetTitle>
+                  <SheetDescription>Everything works without internet.</SheetDescription>
+                </SheetHeader>
+                <nav className="mt-6 space-y-2">
+                  {menu.map(({ to, label, icon: Icon, note }) => (
+                    <SheetClose asChild key={to}>
+                      <Link
+                        to={to}
+                        className="flex items-center gap-3 rounded-lg border border-border/70 bg-card/60 px-3 py-3 transition-colors hover:border-primary/40 hover:bg-secondary/50"
+                      >
+                        <Icon className="h-4.5 w-4.5 text-primary" />
+                        <span>
+                          <span className="block text-sm font-medium">{label}</span>
+                          <span className="label-mono block text-muted-foreground">{note}</span>
+                        </span>
+                      </Link>
+                    </SheetClose>
+                  ))}
+                </nav>
+              </SheetContent>
+            </Sheet>
           </div>
         </div>
       </header>
@@ -45,22 +110,50 @@ export function AppShell({ children }: { children: ReactNode }) {
       <main className="flex-1 px-4 pb-28 pt-5">{children}</main>
 
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-border/70 bg-background/90 backdrop-blur-md">
-        <div className="mx-auto grid w-full max-w-3xl grid-cols-4">
-          {nav.map(({ to, label, icon: Icon }) => (
+        <div className="mx-auto grid w-full max-w-3xl grid-cols-5 items-end">
+          {leftNav.map((item) => (
+            <TabLink key={item.to} {...item} />
+          ))}
+
+          <div className="relative flex justify-center">
             <Link
-              key={to}
-              to={to}
-              activeOptions={{ exact: to === "/" }}
-              activeProps={{ className: "text-primary" }}
-              inactiveProps={{ className: "text-muted-foreground" }}
-              className="group flex flex-col items-center gap-1 py-3 transition-colors hover:text-foreground"
+              to="/sos"
+              aria-label="SOS"
+              className="sos-glow -mt-6 flex h-16 w-16 flex-col items-center justify-center rounded-full bg-danger text-destructive-foreground transition-transform active:scale-95"
             >
-              <Icon className="h-5 w-5" />
-              <span className="label-mono">{label}</span>
+              <Siren className="h-5 w-5" />
+              <span className="font-display text-xs font-bold tracking-widest">SOS</span>
             </Link>
+          </div>
+
+          {rightNav.map((item) => (
+            <TabLink key={item.to} {...item} />
           ))}
         </div>
       </nav>
     </div>
+  );
+}
+
+function TabLink({
+  to,
+  label,
+  icon: Icon,
+}: {
+  to: string;
+  label: string;
+  icon: React.ElementType;
+}) {
+  return (
+    <Link
+      to={to}
+      activeOptions={{ exact: to === "/" }}
+      activeProps={{ className: "text-primary" }}
+      inactiveProps={{ className: "text-muted-foreground" }}
+      className="flex flex-col items-center gap-1 py-3 transition-colors hover:text-foreground"
+    >
+      <Icon className="h-5 w-5" />
+      <span className="label-mono">{label}</span>
+    </Link>
   );
 }

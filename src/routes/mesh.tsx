@@ -1,32 +1,163 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { Lock, Send, Siren, Radio, PhoneCall, Users } from "lucide-react";
+import { Lock, Send, Siren, Radio, PhoneCall, Users, ArrowLeft, Globe2 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { initialMessages, type MeshMessage } from "@/lib/mesh-data";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  initialMessages,
+  contacts,
+  personalThreads,
+  type MeshMessage,
+} from "@/lib/mesh-data";
 
 export const Route = createFileRoute("/mesh")({
   head: () => ({
     meta: [
-      { title: "Mesh Channel — Encrypted Offline Messaging | BeaconMesh" },
+      { title: "Chats — Personal & Public Offline Messaging | BeaconMesh" },
       {
         name: "description",
         content:
-          "Send end-to-end encrypted messages and voice calls hop by hop across nearby phones — no internet, WiFi or SIM required.",
+          "Private encrypted chats with family and friends, plus a public locality channel — all hop by hop over Bluetooth mesh with no internet, WiFi or SIM.",
       },
-      { property: "og:title", content: "Mesh Channel — Encrypted Offline Messaging" },
+      { property: "og:title", content: "Chats — Personal & Public Offline Messaging" },
       {
         property: "og:description",
-        content: "Hop-by-hop encrypted chat and calls across nearby devices.",
+        content: "Encrypted personal chats and a public neighbourhood channel, fully offline.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: MeshPage,
+  component: ChatsPage,
 });
 
-function MeshPage() {
-  const [messages, setMessages] = useState<MeshMessage[]>(initialMessages);
+function ChatsPage() {
+  return (
+    <AppShell>
+      <div className="panel flex items-center justify-between p-4">
+        <div>
+          <h1 className="text-lg font-bold">Chats</h1>
+          <p className="label-mono flex items-center gap-1.5 text-muted-foreground">
+            <Users className="h-3.5 w-3.5" /> 6 peers · 250 m radius
+          </p>
+        </div>
+        <Button variant="secondary" size="sm">
+          <PhoneCall className="h-4 w-4" /> Voice
+        </Button>
+      </div>
+
+      <div className="mt-3 flex items-center gap-2 rounded-lg border border-accent/30 bg-accent/10 px-3 py-2 text-xs text-accent">
+        <Lock className="h-3.5 w-3.5 shrink-0" />
+        Messages are sealed on your device. Relay nodes forward ciphertext only.
+      </div>
+
+      <Tabs defaultValue="personal" className="mt-4">
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="personal">Personal</TabsTrigger>
+          <TabsTrigger value="public">Public</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="personal" className="mt-4">
+          <PersonalChats />
+        </TabsContent>
+
+        <TabsContent value="public" className="mt-4">
+          <div className="mb-3 flex items-center gap-2 text-xs text-muted-foreground">
+            <Globe2 className="h-3.5 w-3.5 text-primary" />
+            Locality channel — everyone within 250 m can read this.
+          </div>
+          <Thread seed={initialMessages} placeholder="Message your locality…" allowSos />
+        </TabsContent>
+      </Tabs>
+      <div className="h-16" />
+    </AppShell>
+  );
+}
+
+function PersonalChats() {
+  const [open, setOpen] = useState<string | null>(null);
+  const active = contacts.find((c) => c.id === open);
+
+  if (active) {
+    return (
+      <div>
+        <button
+          onClick={() => setOpen(null)}
+          className="mb-3 flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" /> All personal chats
+        </button>
+        <div className="panel mb-3 flex items-center justify-between p-3">
+          <div>
+            <p className="text-sm font-semibold">{active.name}</p>
+            <p className="label-mono text-muted-foreground">
+              {active.relation} · {active.hops} hop{active.hops > 1 ? "s" : ""} ·{" "}
+              {active.online ? "reachable" : "out of mesh"}
+            </p>
+          </div>
+          <Button variant="secondary" size="sm">
+            <PhoneCall className="h-4 w-4" /> Call
+          </Button>
+        </div>
+        <Thread
+          key={active.id}
+          seed={personalThreads[active.id] ?? []}
+          placeholder={`Encrypted message to ${active.name}…`}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <ul className="panel divide-y divide-border/70 p-1">
+      {contacts.map((c) => (
+        <li key={c.id}>
+          <button
+            onClick={() => setOpen(c.id)}
+            className="flex w-full items-center justify-between gap-3 rounded-md px-3 py-3 text-left transition-colors hover:bg-secondary/40"
+          >
+            <span className="flex items-center gap-3">
+              <span className="relative flex h-9 w-9 items-center justify-center rounded-full bg-primary/15 font-display text-sm font-bold text-primary ring-1 ring-primary/30">
+                {c.name[0]}
+                <span
+                  className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-background ${
+                    c.online ? "bg-safe" : "bg-muted-foreground/50"
+                  }`}
+                />
+              </span>
+              <span>
+                <span className="block text-sm font-medium">{c.name}</span>
+                <span className="block max-w-[46vw] truncate text-xs text-muted-foreground">
+                  {c.last}
+                </span>
+              </span>
+            </span>
+            {c.unread ? (
+              <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
+                {c.unread}
+              </span>
+            ) : (
+              <span className="label-mono text-muted-foreground">{c.hops} hop</span>
+            )}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Thread({
+  seed,
+  placeholder,
+  allowSos = false,
+}: {
+  seed: MeshMessage[];
+  placeholder: string;
+  allowSos?: boolean;
+}) {
+  const [messages, setMessages] = useState<MeshMessage[]>(seed);
   const [draft, setDraft] = useState("");
 
   const send = (sos = false) => {
@@ -48,25 +179,8 @@ function MeshPage() {
   };
 
   return (
-    <AppShell>
-      <div className="panel flex items-center justify-between p-4">
-        <div>
-          <h1 className="text-lg font-bold">Local mesh channel</h1>
-          <p className="label-mono flex items-center gap-1.5 text-muted-foreground">
-            <Users className="h-3.5 w-3.5" /> 6 peers · 250 m radius
-          </p>
-        </div>
-        <Button variant="secondary" size="sm" onClick={() => send(true)}>
-          <PhoneCall className="h-4 w-4" /> Voice
-        </Button>
-      </div>
-
-      <div className="mt-3 flex items-center gap-2 rounded-lg border border-accent/30 bg-accent/10 px-3 py-2 text-xs text-accent">
-        <Lock className="h-3.5 w-3.5 shrink-0" />
-        Messages are sealed on your device. Relay nodes forward ciphertext only.
-      </div>
-
-      <div className="mt-4 space-y-3">
+    <>
+      <div className="space-y-3">
         {messages.map((m) => (
           <div key={m.id} className={`flex ${m.self ? "justify-end" : "justify-start"}`}>
             <div
@@ -96,26 +210,27 @@ function MeshPage() {
 
       <div className="fixed inset-x-0 bottom-[68px] z-20 border-t border-border/70 bg-background/95 px-4 py-3 backdrop-blur-md">
         <div className="mx-auto flex max-w-3xl items-center gap-2">
-          <Button
-            variant="destructive"
-            size="icon"
-            onClick={() => send(true)}
-            aria-label="Broadcast SOS"
-          >
-            <Siren className="h-4 w-4" />
-          </Button>
+          {allowSos && (
+            <Button
+              variant="destructive"
+              size="icon"
+              onClick={() => send(true)}
+              aria-label="Broadcast SOS"
+            >
+              <Siren className="h-4 w-4" />
+            </Button>
+          )}
           <Input
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && send()}
-            placeholder="Encrypted message to nearby devices…"
+            placeholder={placeholder}
           />
           <Button size="icon" onClick={() => send()} aria-label="Send">
             <Send className="h-4 w-4" />
           </Button>
         </div>
       </div>
-      <div className="h-16" />
-    </AppShell>
+    </>
   );
 }

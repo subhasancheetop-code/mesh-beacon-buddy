@@ -1,114 +1,120 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { toast } from "sonner";
-import { Siren, MapPin, Users, ShieldCheck, ChevronRight, Lock } from "lucide-react";
+import {
+  MessageSquare,
+  Map,
+  Bot,
+  Users,
+  SignalHigh,
+  Siren,
+  UserRound,
+  ChevronRight,
+  Radio,
+  BatteryMedium,
+} from "lucide-react";
 import { AppShell } from "@/components/AppShell";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { peers, helpTypes, zoneMeta } from "@/lib/mesh-data";
+import { Button } from "@/components/ui/button";
+import { peers, zoneMeta } from "@/lib/mesh-data";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "BeaconMesh — Offline SOS over Bluetooth Mesh" },
+      { title: "BeaconMesh Home — Mesh Signal, Peers & Quick Actions" },
       {
         name: "description",
         content:
-          "Send encrypted SOS alerts, chat and call over a Bluetooth mesh with no internet, WiFi or SIM. Broadcast your location and the help you need to everyone within 250 m.",
+          "See your Bluetooth mesh signal strength, connected peers and how many people are reachable, with one-tap shortcuts to chats, map and the emergency AI assistant.",
       },
-      { property: "og:title", content: "BeaconMesh — Offline SOS over Bluetooth Mesh" },
+      { property: "og:title", content: "BeaconMesh Home — Mesh Signal & Quick Actions" },
       {
         property: "og:description",
-        content: "Encrypted, internet-free emergency messaging and 250 m SOS broadcast.",
+        content: "Mesh signal strength, connected peers and shortcuts to chat, map and Aid AI.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: Index,
+  component: Home,
 });
 
-function Index() {
-  const [selected, setSelected] = useState<string[]>(["Medical"]);
-  const [armed, setArmed] = useState(false);
+const signalBars = [40, 62, 84, 100, 76];
 
-  const toggle = (t: string) =>
-    setSelected((s) => (s.includes(t) ? s.filter((x) => x !== t) : [...s, t]));
-
-  const fire = () => {
-    if (!armed) {
-      setArmed(true);
-      toast("SOS armed — press again to broadcast", {
-        description: "Cancel by leaving this screen.",
-      });
-      return;
-    }
-    setArmed(false);
-    toast.success("SOS broadcast to 6 devices within 250 m", {
-      description: `Location + needs (${selected.join(", ") || "unspecified"}) sent, end-to-end encrypted.`,
-    });
-  };
+function Home() {
+  const direct = peers.filter((p) => p.hops === 1).length;
+  const relayed = peers.length - direct;
 
   return (
     <AppShell>
-      <section className="panel relative overflow-hidden p-6 text-center">
-        <div className="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-danger/10 blur-3xl" />
-        <p className="label-mono relative text-muted-foreground">emergency broadcast</p>
-        <h1 className="relative mt-1 text-2xl font-bold">Hold the line. Help is nearby.</h1>
-        <p className="relative mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
-          No internet, no WiFi, no SIM. Your phone relays through every nearby device.
-        </p>
-
-        <div className="relative mx-auto mt-8 flex h-52 w-52 items-center justify-center">
-          <span className="radar-ping absolute inset-0 rounded-full border border-danger/40" />
-          <span
-            className="radar-ping absolute inset-0 rounded-full border border-danger/30"
-            style={{ animationDelay: "1s" }}
-          />
-          <button
-            onClick={fire}
-            className="sos-glow relative flex h-36 w-36 flex-col items-center justify-center rounded-full bg-danger text-destructive-foreground transition-transform active:scale-95"
-          >
-            <Siren className="h-8 w-8" />
-            <span className="mt-1 font-display text-2xl font-bold tracking-widest">SOS</span>
-            <span className="label-mono opacity-80">{armed ? "confirm" : "hold / tap"}</span>
-          </button>
-        </div>
-
-        <div className="relative mt-6">
-          <p className="label-mono text-muted-foreground">what help do you need?</p>
-          <div className="mt-3 flex flex-wrap justify-center gap-2">
-            {helpTypes.map((t) => (
-              <button
-                key={t}
-                onClick={() => toggle(t)}
-                className={`rounded-full border px-3 py-1.5 text-sm transition-colors ${
-                  selected.includes(t)
-                    ? "border-primary/60 bg-primary/15 text-primary"
-                    : "border-border bg-secondary/40 text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {t}
-              </button>
-            ))}
+      <section className="panel relative overflow-hidden p-5">
+        <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-primary/10 blur-3xl" />
+        <div className="relative flex items-start justify-between gap-3">
+          <div>
+            <p className="label-mono text-muted-foreground">mesh status</p>
+            <h1 className="mt-1 font-display text-2xl font-bold tracking-tight">Strong signal</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Connected without internet, WiFi or SIM.
+            </p>
           </div>
+          <Link
+            to="/profile"
+            className="flex items-center gap-2 rounded-full border border-border/70 bg-secondary/40 py-1.5 pl-1.5 pr-3 transition-colors hover:border-primary/40"
+          >
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/15 ring-1 ring-primary/40">
+              <UserRound className="h-3.5 w-3.5 text-primary" />
+            </span>
+            <span className="label-mono">You</span>
+          </Link>
         </div>
 
-        <div className="relative mt-5 flex items-center justify-center gap-2 text-xs text-muted-foreground">
-          <MapPin className="h-3.5 w-3.5 text-accent" />
-          28.6139° N, 77.2090° E · accuracy 4 m · attached to alert
+        <div className="relative mt-5 flex items-end gap-1.5">
+          {signalBars.map((h, i) => (
+            <span
+              key={i}
+              className="flex-1 rounded-t bg-safe/70"
+              style={{ height: `${h * 0.6}px` }}
+            />
+          ))}
+        </div>
+        <div className="relative mt-2 flex items-center justify-between text-xs text-muted-foreground">
+          <span className="flex items-center gap-1.5">
+            <SignalHigh className="h-4 w-4 text-safe" /> −58 dBm · excellent
+          </span>
+          <span className="label-mono">3 hops max · 250 m</span>
         </div>
       </section>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-3">
-        <Stat icon={Users} value="6" label="peers in range" tone="text-accent" />
-        <Stat icon={ShieldCheck} value="250 m" label="broadcast radius" tone="text-safe" />
-        <Stat icon={Lock} value="E2E" label="x25519 sealed" tone="text-primary" />
+      <div className="mt-4 grid grid-cols-3 gap-3">
+        <Stat icon={Users} value={String(peers.length + 12)} label="in mesh" tone="text-primary" />
+        <Stat icon={Radio} value={String(direct)} label="direct peers" tone="text-safe" />
+        <Stat icon={BatteryMedium} value={String(relayed)} label="via relay" tone="text-accent" />
       </div>
+
+      <section className="mt-4 grid grid-cols-3 gap-3">
+        <Shortcut to="/mesh" label="Chats" icon={MessageSquare} note="4 unread" />
+        <Shortcut to="/map" label="Map" icon={Map} note="live rescuers" />
+        <Shortcut to="/assistant" label="Aid AI" icon={Bot} note="offline help" />
+      </section>
+
+      <section className="panel mt-4 flex items-center justify-between gap-3 border-danger/40 p-4">
+        <div>
+          <p className="label-mono text-muted-foreground">emergency</p>
+          <p className="mt-1 font-display text-lg font-bold text-danger">Broadcast an SOS</p>
+          <p className="text-xs text-muted-foreground">
+            Alerts every device within 250 m with your location and needs.
+          </p>
+        </div>
+        <Button asChild variant="destructive">
+          <Link to="/sos">
+            <Siren className="h-4 w-4" /> SOS
+          </Link>
+        </Button>
+      </section>
 
       <section className="panel mt-4 p-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold">Nearby mesh nodes</h2>
+          <h2 className="text-sm font-semibold">Connected peers</h2>
           <Badge variant="outline" className="label-mono border-safe/40 text-safe">
-            3 hops max
+            {peers.length} nearby
           </Badge>
         </div>
         <ul className="mt-3 divide-y divide-border/70">
@@ -145,6 +151,29 @@ function Index() {
         </Button>
       </section>
     </AppShell>
+  );
+}
+
+function Shortcut({
+  to,
+  label,
+  icon: Icon,
+  note,
+}: {
+  to: string;
+  label: string;
+  icon: React.ElementType;
+  note: string;
+}) {
+  return (
+    <Link
+      to={to}
+      className="panel flex flex-col items-center gap-1.5 p-4 transition-colors hover:border-primary/40 hover:bg-secondary/40"
+    >
+      <Icon className="h-6 w-6 text-primary" />
+      <span className="text-sm font-medium">{label}</span>
+      <span className="label-mono text-muted-foreground">{note}</span>
+    </Link>
   );
 }
 

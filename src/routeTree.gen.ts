@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AssistantRouteImport } from './routes/assistant'
 import { Route as MapRouteImport } from './routes/map'
 import { Route as MeshRouteImport } from './routes/mesh'
+import { Route as SosRouteImport } from './routes/sos'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -34,18 +35,25 @@ const MeshRoute = MeshRouteImport.update({
   path: '/mesh',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SosRoute = SosRouteImport.update({
+  id: '/sos',
+  path: '/sos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/assistant': typeof AssistantRoute
   '/map': typeof MapRoute
   '/mesh': typeof MeshRoute
+  '/sos': typeof SosRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/assistant': typeof AssistantRoute
   '/map': typeof MapRoute
   '/mesh': typeof MeshRoute
+  '/sos': typeof SosRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -53,13 +61,14 @@ export interface FileRoutesById {
   '/assistant': typeof AssistantRoute
   '/map': typeof MapRoute
   '/mesh': typeof MeshRoute
+  '/sos': typeof SosRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/assistant' | '/map' | '/mesh'
+  fullPaths: '/' | '/assistant' | '/map' | '/mesh' | '/sos'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/assistant' | '/map' | '/mesh'
-  id: '__root__' | '/' | '/assistant' | '/map' | '/mesh'
+  to: '/' | '/assistant' | '/map' | '/mesh' | '/sos'
+  id: '__root__' | '/' | '/assistant' | '/map' | '/mesh' | '/sos'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -67,6 +76,7 @@ export interface RootRouteChildren {
   AssistantRoute: typeof AssistantRoute
   MapRoute: typeof MapRoute
   MeshRoute: typeof MeshRoute
+  SosRoute: typeof SosRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -99,6 +109,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MeshRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sos': {
+      id: '/sos'
+      path: '/sos'
+      fullPath: '/sos'
+      preLoaderRoute: typeof SosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -107,6 +124,7 @@ const rootRouteChildren: RootRouteChildren = {
   AssistantRoute: AssistantRoute,
   MapRoute: MapRoute,
   MeshRoute: MeshRoute,
+  SosRoute: SosRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
