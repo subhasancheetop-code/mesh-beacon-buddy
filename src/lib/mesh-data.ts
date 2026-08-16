@@ -130,3 +130,32 @@ export const helpTypes = [
   "Evacuation",
   "Missing person",
 ] as const;
+export type Contact = {
+  id: string;
+  name: string;
+  relation: string;
+  hops: number;
+  online: boolean;
+  last: string;
+  unread?: number;
+};
+
+export const contacts: Contact[] = [
+  { id: "c1", name: "Maa", relation: "family", hops: 1, online: true, last: "We are on the terrace, safe.", unread: 2 },
+  { id: "c2", name: "Rohit (brother)", relation: "family", hops: 2, online: true, last: "Bringing water bottles." },
+  { id: "c3", name: "Sana", relation: "friend", hops: 2, online: true, last: "Which shelter are you at?" },
+  { id: "c4", name: "Dad", relation: "family", hops: 3, online: false, last: "Last seen 24 min ago" },
+];
+
+export const personalThreads: Record<string, MeshMessage[]> = {
+  c1: [
+    { id: "c1a", author: "Maa", body: "Beta, are you okay? Power is out here.", time: "06:01", hops: 1 },
+    { id: "c1b", author: "You", body: "I'm fine. Staying above ground floor.", time: "06:03", self: true, hops: 0 },
+    { id: "c1c", author: "Maa", body: "We are on the terrace, safe.", time: "06:09", hops: 1 },
+  ],
+  c2: [
+    { id: "c2a", author: "Rohit (brother)", body: "Bringing water bottles.", time: "05:52", hops: 2 },
+  ],
+  c3: [{ id: "c3a", author: "Sana", body: "Which shelter are you at?", time: "06:10", hops: 2 }],
+  c4: [{ id: "c4a", author: "Dad", body: "Signal weak here, will relay via Rohit.", time: "05:40", hops: 3 }],
+};
