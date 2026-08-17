@@ -10,9 +10,14 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AboutRouteImport } from './routes/about'
+import { Route as AppearanceRouteImport } from './routes/appearance'
 import { Route as AssistantRouteImport } from './routes/assistant'
+import { Route as LanguageRouteImport } from './routes/language'
 import { Route as MapRouteImport } from './routes/map'
 import { Route as MeshRouteImport } from './routes/mesh'
+import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SosRouteImport } from './routes/sos'
 
 const IndexRoute = IndexRouteImport.update({
@@ -20,9 +25,24 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AboutRoute = AboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppearanceRoute = AppearanceRouteImport.update({
+  id: '/appearance',
+  path: '/appearance',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AssistantRoute = AssistantRouteImport.update({
   id: '/assistant',
   path: '/assistant',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LanguageRoute = LanguageRouteImport.update({
+  id: '/language',
+  path: '/language',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MapRoute = MapRouteImport.update({
@@ -35,6 +55,16 @@ const MeshRoute = MeshRouteImport.update({
   path: '/mesh',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProfileRoute = ProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SosRoute = SosRouteImport.update({
   id: '/sos',
   path: '/sos',
@@ -43,39 +73,90 @@ const SosRoute = SosRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
+  '/appearance': typeof AppearanceRoute
   '/assistant': typeof AssistantRoute
+  '/language': typeof LanguageRoute
   '/map': typeof MapRoute
   '/mesh': typeof MeshRoute
+  '/profile': typeof ProfileRoute
+  '/settings': typeof SettingsRoute
   '/sos': typeof SosRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
+  '/appearance': typeof AppearanceRoute
   '/assistant': typeof AssistantRoute
+  '/language': typeof LanguageRoute
   '/map': typeof MapRoute
   '/mesh': typeof MeshRoute
+  '/profile': typeof ProfileRoute
+  '/settings': typeof SettingsRoute
   '/sos': typeof SosRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
+  '/appearance': typeof AppearanceRoute
   '/assistant': typeof AssistantRoute
+  '/language': typeof LanguageRoute
   '/map': typeof MapRoute
   '/mesh': typeof MeshRoute
+  '/profile': typeof ProfileRoute
+  '/settings': typeof SettingsRoute
   '/sos': typeof SosRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/assistant' | '/map' | '/mesh' | '/sos'
+  fullPaths:
+    | '/'
+    | '/about'
+    | '/appearance'
+    | '/assistant'
+    | '/language'
+    | '/map'
+    | '/mesh'
+    | '/profile'
+    | '/settings'
+    | '/sos'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/assistant' | '/map' | '/mesh' | '/sos'
-  id: '__root__' | '/' | '/assistant' | '/map' | '/mesh' | '/sos'
+  to:
+    | '/'
+    | '/about'
+    | '/appearance'
+    | '/assistant'
+    | '/language'
+    | '/map'
+    | '/mesh'
+    | '/profile'
+    | '/settings'
+    | '/sos'
+  id:
+    | '__root__'
+    | '/'
+    | '/about'
+    | '/appearance'
+    | '/assistant'
+    | '/language'
+    | '/map'
+    | '/mesh'
+    | '/profile'
+    | '/settings'
+    | '/sos'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AboutRoute: typeof AboutRoute
+  AppearanceRoute: typeof AppearanceRoute
   AssistantRoute: typeof AssistantRoute
+  LanguageRoute: typeof LanguageRoute
   MapRoute: typeof MapRoute
   MeshRoute: typeof MeshRoute
+  ProfileRoute: typeof ProfileRoute
+  SettingsRoute: typeof SettingsRoute
   SosRoute: typeof SosRoute
 }
 
@@ -88,11 +169,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/about': {
+      id: '/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/appearance': {
+      id: '/appearance'
+      path: '/appearance'
+      fullPath: '/appearance'
+      preLoaderRoute: typeof AppearanceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/assistant': {
       id: '/assistant'
       path: '/assistant'
       fullPath: '/assistant'
       preLoaderRoute: typeof AssistantRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/language': {
+      id: '/language'
+      path: '/language'
+      fullPath: '/language'
+      preLoaderRoute: typeof LanguageRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/map': {
@@ -109,6 +211,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MeshRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/profile': {
+      id: '/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof ProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sos': {
       id: '/sos'
       path: '/sos'
@@ -121,9 +237,14 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AboutRoute: AboutRoute,
+  AppearanceRoute: AppearanceRoute,
   AssistantRoute: AssistantRoute,
+  LanguageRoute: LanguageRoute,
   MapRoute: MapRoute,
   MeshRoute: MeshRoute,
+  ProfileRoute: ProfileRoute,
+  SettingsRoute: SettingsRoute,
   SosRoute: SosRoute,
 }
 export const routeTree = rootRouteImport
