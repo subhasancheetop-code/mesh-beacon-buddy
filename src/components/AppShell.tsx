@@ -14,8 +14,11 @@ import {
   Palette,
   Languages,
   UserRound,
+  Sun,
+  Moon,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { useTheme } from "@/lib/theme";
 import {
   Sheet,
   SheetContent,
@@ -45,6 +48,7 @@ const menu = [
 ] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
+  const { mode, setMode } = useTheme();
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-3xl flex-col">
       <header className="sticky top-0 z-30 border-b border-border/70 bg-background/85 backdrop-blur-md">
@@ -73,6 +77,14 @@ export function AppShell({ children }: { children: ReactNode }) {
               <BatteryMedium className="h-3.5 w-3.5" />
               62%
             </span>
+            <button
+              type="button"
+              aria-label={mode === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              onClick={() => setMode(mode === "dark" ? "light" : "dark")}
+              className="rounded-md border border-border/70 p-1.5 text-foreground transition-colors hover:bg-secondary/60"
+            >
+              {mode === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
             <Sheet>
               <SheetTrigger
                 aria-label="Open menu"
