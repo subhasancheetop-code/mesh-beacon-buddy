@@ -282,3 +282,23 @@ function Field({
     </div>
   );
 }
+
+function Row({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: React.ElementType;
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="panel flex items-center gap-3 p-4">
+      <Icon className="h-5 w-5 text-accent" />
+      <div className="min-w-0">
+        <p className="label-mono text-muted-foreground">{label}</p>
+        <p className="truncate text-sm font-medium">{value || "—"}</p>
+      </div>
+    </div>
+  );
+}
