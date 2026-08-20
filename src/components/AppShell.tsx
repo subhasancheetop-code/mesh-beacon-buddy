@@ -16,6 +16,7 @@ import {
   UserRound,
   Sun,
   Moon,
+  HardDrive,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTheme } from "@/lib/theme";
@@ -42,6 +43,7 @@ const rightNav = [
 const menu = [
   { to: "/profile", label: "Profile", icon: UserRound, note: "Your mesh identity" },
   { to: "/settings", label: "Settings", icon: Settings, note: "Radio, relay & privacy" },
+  { to: "/data-storage", label: "Data & Storage", icon: HardDrive, note: "Storage & network usage" },
   { to: "/appearance", label: "Appearance", icon: Palette, note: "Theme & readability" },
   { to: "/language", label: "Language", icon: Languages, note: "Offline language packs" },
   { to: "/about", label: "About us", icon: Info, note: "Why BeaconMesh exists" },
