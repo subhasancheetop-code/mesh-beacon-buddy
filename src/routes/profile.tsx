@@ -177,7 +177,7 @@ function ProfilePage() {
           <Field icon={ShieldCheck} label="Emergency medical notes" value={profile.notes} editing={editing} draft={draft.notes} onChange={set("notes")} multiline critical />
         </Group>
 
-        <Group title="Contacts &amp; coverage">
+        <Group title="Contacts & coverage">
           <Field icon={Stethoscope} label="Doctor contact number" value={profile.doctorPhone} editing={editing} draft={draft.doctorPhone} onChange={set("doctorPhone")} type="tel" />
           <Field icon={FileText} label="Insurance ID / policy number" value={profile.insuranceId} editing={editing} draft={draft.insuranceId} onChange={set("insuranceId")} />
           <Field icon={Users} label="Emergency contact 1 — name" value={profile.contact1Name} editing={editing} draft={draft.contact1Name} onChange={set("contact1Name")} />
