@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AppearanceRouteImport } from './routes/appearance'
 import { Route as AssistantRouteImport } from './routes/assistant'
+import { Route as DataStorageRouteImport } from './routes/data-storage'
 import { Route as LanguageRouteImport } from './routes/language'
 import { Route as MapRouteImport } from './routes/map'
 import { Route as MeshRouteImport } from './routes/mesh'
@@ -38,6 +39,11 @@ const AppearanceRoute = AppearanceRouteImport.update({
 const AssistantRoute = AssistantRouteImport.update({
   id: '/assistant',
   path: '/assistant',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DataStorageRoute = DataStorageRouteImport.update({
+  id: '/data-storage',
+  path: '/data-storage',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LanguageRoute = LanguageRouteImport.update({
@@ -76,6 +82,7 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/appearance': typeof AppearanceRoute
   '/assistant': typeof AssistantRoute
+  '/data-storage': typeof DataStorageRoute
   '/language': typeof LanguageRoute
   '/map': typeof MapRoute
   '/mesh': typeof MeshRoute
@@ -88,6 +95,7 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/appearance': typeof AppearanceRoute
   '/assistant': typeof AssistantRoute
+  '/data-storage': typeof DataStorageRoute
   '/language': typeof LanguageRoute
   '/map': typeof MapRoute
   '/mesh': typeof MeshRoute
@@ -101,6 +109,7 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/appearance': typeof AppearanceRoute
   '/assistant': typeof AssistantRoute
+  '/data-storage': typeof DataStorageRoute
   '/language': typeof LanguageRoute
   '/map': typeof MapRoute
   '/mesh': typeof MeshRoute
@@ -115,6 +124,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/appearance'
     | '/assistant'
+    | '/data-storage'
     | '/language'
     | '/map'
     | '/mesh'
@@ -127,6 +137,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/appearance'
     | '/assistant'
+    | '/data-storage'
     | '/language'
     | '/map'
     | '/mesh'
@@ -139,6 +150,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/appearance'
     | '/assistant'
+    | '/data-storage'
     | '/language'
     | '/map'
     | '/mesh'
@@ -152,6 +164,7 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   AppearanceRoute: typeof AppearanceRoute
   AssistantRoute: typeof AssistantRoute
+  DataStorageRoute: typeof DataStorageRoute
   LanguageRoute: typeof LanguageRoute
   MapRoute: typeof MapRoute
   MeshRoute: typeof MeshRoute
@@ -188,6 +201,13 @@ declare module '@tanstack/react-router' {
       path: '/assistant'
       fullPath: '/assistant'
       preLoaderRoute: typeof AssistantRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/data-storage': {
+      id: '/data-storage'
+      path: '/data-storage'
+      fullPath: '/data-storage'
+      preLoaderRoute: typeof DataStorageRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/language': {
@@ -240,6 +260,7 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   AppearanceRoute: AppearanceRoute,
   AssistantRoute: AssistantRoute,
+  DataStorageRoute: DataStorageRoute,
   LanguageRoute: LanguageRoute,
   MapRoute: MapRoute,
   MeshRoute: MeshRoute,
