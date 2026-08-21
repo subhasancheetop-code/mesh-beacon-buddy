@@ -225,11 +225,11 @@ export function profileCompletion(p: MedicalProfile): {
   let filled = 0;
   for (const k of completionKeys) {
     if (String(p[k] ?? "").trim()) filled++;
-    else missing.push(fieldLabels[k]);
+    else missing.push(fieldLabels[k] ?? String(k));
   }
   const hasContact = p.contacts.some((c) => c.name.trim() && c.phone.trim());
   if (hasContact) filled++;
-  else missing.push(fieldLabels.contacts);
+  else missing.push(fieldLabels["contacts"] ?? "Emergency contact");
   const total = completionKeys.length + 1;
   return { percent: Math.round((filled / total) * 100), missing };
 }
