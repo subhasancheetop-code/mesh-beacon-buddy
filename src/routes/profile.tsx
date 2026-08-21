@@ -1,8 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
   UserRound,
-  ShieldCheck,
   Radio,
   Heart,
   Phone,
@@ -11,31 +10,24 @@ import {
   Pencil,
   Save,
   X,
-  Stethoscope,
-  Pill,
-  Scissors,
-  Activity,
-  Accessibility,
-  FileText,
-  BadgeCheck,
-  CalendarDays,
-  Ruler,
-  Weight,
   AlertTriangle,
-  Users,
+  Pill,
+  Stethoscope,
+  RotateCcw,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
+import { MedicalFields } from "@/components/MedicalFields";
 import {
-  ageFromDob,
   loadMedicalProfile,
   saveMedicalProfile,
+  profileCompletion,
+  validateProfile,
+  resetProfile,
   type MedicalProfile,
+  type EmergencyContact,
   emptyMedicalProfile,
 } from "@/lib/medical-profile";
 
@@ -46,12 +38,12 @@ export const Route = createFileRoute("/profile")({
       {
         name: "description",
         content:
-          "Manage your mesh identity, encryption key and a full medical record — blood group, allergies, medications, conditions and emergency contacts shared automatically with an SOS.",
+          "Manage your mesh identity, encryption key and your own medical record — blood group, allergies, medications, conditions and emergency contacts shared with an SOS.",
       },
       { property: "og:title", content: "Your Profile — Mesh ID & Medical Info" },
       {
         property: "og:description",
-        content: "Mesh identity, encryption key and complete emergency medical details.",
+        content: "Mesh identity, encryption key and your emergency medical details.",
       },
       { property: "og:type", content: "profile" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -61,9 +53,11 @@ export const Route = createFileRoute("/profile")({
 });
 
 function ProfilePage() {
+  const navigate = useNavigate();
   const [profile, setProfile] = useState<MedicalProfile>(emptyMedicalProfile);
   const [draft, setDraft] = useState<MedicalProfile>(emptyMedicalProfile);
   const [editing, setEditing] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
     const p = loadMedicalProfile();
@@ -73,17 +67,40 @@ function ProfilePage() {
 
   const set = (k: keyof MedicalProfile) => (v: string) =>
     setDraft((d) => ({ ...d, [k]: v }));
+  const setContacts = (contacts: EmergencyContact[]) => setDraft((d) => ({ ...d, contacts }));
 
   function save() {
-    const trimmed = Object.fromEntries(
-      Object.entries(draft).map(([k, v]) => [k, String(v).slice(0, 500).trim()]),
-    ) as MedicalProfile;
+    const trimmed: MedicalProfile = {
+      ...draft,
+      contacts: draft.contacts.map((c) => ({
+        ...c,
+        name: c.name.slice(0, 120).trim(),
+        phone: c.phone.slice(0, 20).trim(),
+        relation: c.relation.slice(0, 60).trim(),
+      })),
+    };
+    (Object.keys(trimmed) as (keyof MedicalProfile)[]).forEach((k) => {
+      if (k !== "contacts") {
+        // @ts-expect-error string fields only
+        trimmed[k] = String(trimmed[k] ?? "").slice(0, 500).trim();
+      }
+    });
+
+    const found = validateProfile(trimmed);
+    setErrors(found);
+    if (Object.keys(found).length > 0) {
+      toast.error("Please fix the highlighted fields");
+      return;
+    }
     setProfile(trimmed);
     setDraft(trimmed);
     saveMedicalProfile(trimmed);
     setEditing(false);
     toast.success("Medical information saved on this device");
   }
+
+  const { percent, missing } = profileCompletion(profile);
+  const primary = profile.contacts[0];
 
   return (
     <AppShell>
@@ -102,13 +119,33 @@ function ProfilePage() {
         </div>
       </section>
 
+      {/* Profile completion */}
+      <section className="panel mt-4 p-4">
+        <div className="flex items-center justify-between">
+          <p className="label-mono text-muted-foreground">profile completion</p>
+          <span className="font-display text-sm font-bold text-primary">{percent}% complete</span>
+        </div>
+        <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-secondary/60">
+          <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${percent}%` }} />
+        </div>
+        {missing.length > 0 && (
+          <p className="mt-2 text-xs text-muted-foreground">
+            Still missing: {missing.slice(0, 4).join(", ")}
+            {missing.length > 4 ? ` +${missing.length - 4} more` : ""}. You can add these any time.
+          </p>
+        )}
+      </section>
+
+      {/* Emergency summary — only what responders need */}
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <Row icon={Heart} label="Blood group" value={profile.bloodGroup} />
         <Row icon={AlertTriangle} label="Allergies" value={profile.allergies} />
+        <Row icon={Pill} label="Current medications" value={profile.medications} />
+        <Row icon={Stethoscope} label="Medical conditions" value={profile.conditions} />
         <Row
           icon={Phone}
           label="Emergency contact"
-          value={`${profile.contact1Name} · ${profile.contact1Phone}`}
+          value={primary?.name ? `${primary.name} · ${primary.phone}` : ""}
         />
         <Row icon={Radio} label="Relay mode" value="On · forwards for 3 hops" />
       </div>
@@ -132,6 +169,7 @@ function ProfilePage() {
                 size="sm"
                 onClick={() => {
                   setDraft(profile);
+                  setErrors({});
                   setEditing(false);
                 }}
               >
@@ -148,43 +186,14 @@ function ProfilePage() {
           )}
         </header>
 
-        <Group title="Identity">
-          <Field icon={UserRound} label="Full name" value={profile.fullName} editing={editing} draft={draft.fullName} onChange={set("fullName")} />
-          <Field
-            icon={CalendarDays}
-            label="Date of birth"
-            type="date"
-            value={`${profile.dob || "—"}${profile.dob ? ` · ${ageFromDob(profile.dob)}` : ""}`}
-            editing={editing}
-            draft={draft.dob}
-            onChange={set("dob")}
-          />
-          <Field icon={Heart} label="Blood group" value={profile.bloodGroup} editing={editing} draft={draft.bloodGroup} onChange={set("bloodGroup")} placeholder="O+" />
-          <Field icon={UserRound} label="Gender" value={profile.gender} editing={editing} draft={draft.gender} onChange={set("gender")} />
-          <Field icon={Ruler} label="Height" value={profile.height} editing={editing} draft={draft.height} onChange={set("height")} placeholder="176 cm" />
-          <Field icon={Weight} label="Weight" value={profile.weight} editing={editing} draft={draft.weight} onChange={set("weight")} placeholder="68 kg" />
-        </Group>
-
-        <Group title="Clinical">
-          <Field icon={AlertTriangle} label="Allergies" value={profile.allergies} editing={editing} draft={draft.allergies} onChange={set("allergies")} multiline critical />
-          <Field icon={Stethoscope} label="Medical conditions" value={profile.conditions} editing={editing} draft={draft.conditions} onChange={set("conditions")} multiline />
-          <Field icon={Pill} label="Current medications" value={profile.medications} editing={editing} draft={draft.medications} onChange={set("medications")} multiline />
-          <Field icon={Scissors} label="Previous major surgeries" value={profile.surgeries} editing={editing} draft={draft.surgeries} onChange={set("surgeries")} multiline />
-          <Field icon={FileText} label="Previous medical history" value={profile.history} editing={editing} draft={draft.history} onChange={set("history")} multiline />
-          <Field icon={Activity} label="Chronic conditions" value={profile.chronic} editing={editing} draft={draft.chronic} onChange={set("chronic")} multiline />
-          <Field icon={Accessibility} label="Disabilities / special requirements" value={profile.disabilities} editing={editing} draft={draft.disabilities} onChange={set("disabilities")} multiline />
-          <Field icon={BadgeCheck} label="Organ donor status" value={profile.organDonor} editing={editing} draft={draft.organDonor} onChange={set("organDonor")} placeholder="Yes / No" />
-          <Field icon={ShieldCheck} label="Emergency medical notes" value={profile.notes} editing={editing} draft={draft.notes} onChange={set("notes")} multiline critical />
-        </Group>
-
-        <Group title="Contacts & coverage">
-          <Field icon={Stethoscope} label="Doctor contact number" value={profile.doctorPhone} editing={editing} draft={draft.doctorPhone} onChange={set("doctorPhone")} type="tel" />
-          <Field icon={FileText} label="Insurance ID / policy number" value={profile.insuranceId} editing={editing} draft={draft.insuranceId} onChange={set("insuranceId")} />
-          <Field icon={Users} label="Emergency contact 1 — name" value={profile.contact1Name} editing={editing} draft={draft.contact1Name} onChange={set("contact1Name")} />
-          <Field icon={Phone} label="Emergency contact 1 — phone" value={profile.contact1Phone} editing={editing} draft={draft.contact1Phone} onChange={set("contact1Phone")} type="tel" />
-          <Field icon={Users} label="Emergency contact 2 — name" value={profile.contact2Name} editing={editing} draft={draft.contact2Name} onChange={set("contact2Name")} />
-          <Field icon={Phone} label="Emergency contact 2 — phone" value={profile.contact2Phone} editing={editing} draft={draft.contact2Phone} onChange={set("contact2Phone")} type="tel" />
-        </Group>
+        <MedicalFields
+          profile={profile}
+          draft={draft}
+          editing={editing}
+          errors={errors}
+          set={set}
+          setContacts={setContacts}
+        />
       </section>
 
       <section className="panel mt-4 flex items-center justify-between gap-3 p-4">
@@ -200,6 +209,29 @@ function ProfilePage() {
         </Button>
       </section>
 
+      <section className="panel mt-4 flex items-center justify-between gap-3 border-danger/40 p-4">
+        <div>
+          <p className="label-mono text-muted-foreground">reset</p>
+          <p className="mt-1 text-sm font-medium">Delete profile & redo setup</p>
+          <p className="text-xs text-muted-foreground">
+            Removes all medical data from this device permanently.
+          </p>
+        </div>
+        <Button
+          variant="destructive"
+          size="sm"
+          onClick={() => {
+            if (!window.confirm("Delete your profile and start setup again? This cannot be undone."))
+              return;
+            resetProfile();
+            toast.success("Profile deleted");
+            void navigate({ to: "/setup" });
+          }}
+        >
+          <RotateCcw className="mr-1 h-4 w-4" /> Reset
+        </Button>
+      </section>
+
       <Link
         to="/settings"
         className="panel mt-4 flex items-center justify-between p-4 transition-colors hover:border-primary/40"
@@ -208,78 +240,6 @@ function ProfilePage() {
         <ChevronRight className="h-4 w-4 text-muted-foreground" />
       </Link>
     </AppShell>
-  );
-}
-
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="mt-5">
-      <p className="label-mono text-muted-foreground">{title}</p>
-      <div className="mt-2 grid gap-3 sm:grid-cols-2">{children}</div>
-    </div>
-  );
-}
-
-function Field({
-  icon: Icon,
-  label,
-  value,
-  editing,
-  draft,
-  onChange,
-  multiline,
-  critical,
-  type = "text",
-  placeholder,
-}: {
-  icon: React.ElementType;
-  label: string;
-  value: string;
-  editing: boolean;
-  draft: string;
-  onChange: (v: string) => void;
-  multiline?: boolean;
-  critical?: boolean;
-  type?: string;
-  placeholder?: string;
-}) {
-  const id = label.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
-  return (
-    <div
-      className={`rounded-lg border p-3 ${
-        critical ? "border-danger/40 bg-danger/5" : "border-border bg-card/40"
-      } ${multiline ? "sm:col-span-2" : ""}`}
-    >
-      <Label htmlFor={id} className="label-mono flex items-center gap-2 text-muted-foreground">
-        <Icon className={`h-4 w-4 ${critical ? "text-danger" : "text-accent"}`} />
-        {label}
-      </Label>
-      {editing ? (
-        multiline ? (
-          <Textarea
-            id={id}
-            rows={2}
-            maxLength={500}
-            value={draft}
-            placeholder={placeholder}
-            onChange={(e) => onChange(e.target.value)}
-            className="mt-2"
-          />
-        ) : (
-          <Input
-            id={id}
-            type={type}
-            maxLength={120}
-            value={draft}
-            placeholder={placeholder}
-            onChange={(e) => onChange(e.target.value)}
-            className="mt-2"
-          />
-        )
-      ) : (
-        <p className="mt-1.5 text-sm font-medium break-words">{value || "—"}</p>
-      )}
-    </div>
   );
 }
 
@@ -297,7 +257,7 @@ function Row({
       <Icon className="h-5 w-5 text-accent" />
       <div className="min-w-0">
         <p className="label-mono text-muted-foreground">{label}</p>
-        <p className="truncate text-sm font-medium">{value || "—"}</p>
+        <p className="truncate text-sm font-medium">{value || "Not provided"}</p>
       </div>
     </div>
   );
