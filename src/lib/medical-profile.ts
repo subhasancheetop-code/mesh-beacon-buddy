@@ -152,15 +152,18 @@ const phoneRe = /^[+()\-\s0-9]{7,20}$/;
 /** Returns a map of field key → error message. */
 export function validateProfile(p: MedicalProfile): Record<string, string> {
   const errors: Record<string, string> = {};
-  if (!p.fullName.trim()) errors.fullName = "Enter your full name so responders can identify you.";
-  else if (p.fullName.trim().length > 100) errors.fullName = "Name must be under 100 characters.";
-  if (!p.bloodGroup.trim()) errors.bloodGroup = "Blood group is critical for emergency treatment.";
+  if (!p.fullName.trim())
+    errors["fullName"] = "Enter your full name so responders can identify you.";
+  else if (p.fullName.trim().length > 100)
+    errors["fullName"] = "Name must be under 100 characters.";
+  if (!p.bloodGroup.trim())
+    errors["bloodGroup"] = "Blood group is critical for emergency treatment.";
   if (p.dob) {
     const d = new Date(p.dob);
-    if (Number.isNaN(d.getTime()) || d > new Date()) errors.dob = "Enter a valid date of birth.";
+    if (Number.isNaN(d.getTime()) || d > new Date()) errors["dob"] = "Enter a valid date of birth.";
   }
   if (p.doctorPhone.trim() && !phoneRe.test(p.doctorPhone.trim()))
-    errors.doctorPhone = "Enter a valid phone number.";
+    errors["doctorPhone"] = "Enter a valid phone number.";
 
   const primary = p.contacts[0];
   if (!primary?.name.trim()) errors["contact.0.name"] = "At least one emergency contact is required.";
