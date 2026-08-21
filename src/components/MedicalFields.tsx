@@ -64,14 +64,14 @@ export function Field({
   editing: boolean;
   draft: string;
   onChange: (v: string) => void;
-  multiline?: boolean;
-  critical?: boolean;
-  required?: boolean;
-  optional?: boolean;
-  error?: string;
-  type?: string;
-  placeholder?: string;
-  hint?: string;
+  multiline?: boolean | undefined;
+  critical?: boolean | undefined;
+  required?: boolean | undefined;
+  optional?: boolean | undefined;
+  error?: string | undefined;
+  type?: string | undefined;
+  placeholder?: string | undefined;
+  hint?: string | undefined;
 }) {
   const id = label.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
   return (
