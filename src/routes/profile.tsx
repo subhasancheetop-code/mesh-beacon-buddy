@@ -81,8 +81,8 @@ function ProfilePage() {
     };
     (Object.keys(trimmed) as (keyof MedicalProfile)[]).forEach((k) => {
       if (k !== "contacts") {
-        // @ts-expect-error string fields only
-        trimmed[k] = String(trimmed[k] ?? "").slice(0, 500).trim();
+        const v = trimmed[k] as unknown;
+        trimmed[k] = (typeof v === "string" ? v : String(v ?? "")).slice(0, 500).trim() as never;
       }
     });
 
