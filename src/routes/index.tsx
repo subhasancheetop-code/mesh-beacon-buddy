@@ -13,6 +13,7 @@ import {
   BatteryMedium,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { isSetupComplete } from "@/lib/medical-profile";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { peers, zoneMeta } from "@/lib/mesh-data";
