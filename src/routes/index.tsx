@@ -1,4 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
 import {
   MessageSquare,
   Map,
@@ -12,6 +13,7 @@ import {
   BatteryMedium,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { isSetupComplete } from "@/lib/medical-profile";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { peers, zoneMeta } from "@/lib/mesh-data";
@@ -40,8 +42,15 @@ export const Route = createFileRoute("/")({
 const signalBars = [40, 62, 84, 100, 76];
 
 function Home() {
+  const navigate = useNavigate();
   const direct = peers.filter((p) => p.hops === 1).length;
   const relayed = peers.length - direct;
+
+  useEffect(() => {
+    if (!isSetupComplete()) {
+      void navigate({ to: "/setup" });
+    }
+  }, [navigate]);
 
   return (
     <AppShell>

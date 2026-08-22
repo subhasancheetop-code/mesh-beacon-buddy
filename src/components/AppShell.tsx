@@ -5,8 +5,6 @@ import {
   Map,
   Bot,
   Siren,
-  BatteryMedium,
-  Wifi,
   Menu,
   Home,
   Settings,
@@ -53,7 +51,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { mode, setMode } = useTheme();
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-3xl flex-col">
-      <header className="sticky top-0 z-30 border-b border-border/70 bg-background/85 backdrop-blur-md">
+      <header
+        className="sticky top-0 z-30 border-b border-border/70 bg-background/85 backdrop-blur-md"
+        style={{ paddingTop: "env(safe-area-inset-top)" }}
+      >
         <div className="flex items-center justify-between gap-3 px-4 py-3">
           <Link to="/" className="flex items-center gap-2">
             <span className="relative flex h-8 w-8 items-center justify-center rounded-md bg-primary/15 ring-1 ring-primary/40">
@@ -70,14 +71,6 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="hidden items-center gap-1.5 text-xs sm:flex">
               <span className="h-2 w-2 animate-pulse rounded-full bg-safe" />
               <span className="label-mono text-safe">mesh live</span>
-            </span>
-            <span className="hidden items-center gap-1 text-xs sm:flex">
-              <Wifi className="h-3.5 w-3.5 opacity-40" />
-              <span className="line-through opacity-60">net</span>
-            </span>
-            <span className="flex items-center gap-1 text-xs">
-              <BatteryMedium className="h-3.5 w-3.5" />
-              62%
             </span>
             <button
               type="button"

@@ -19,6 +19,7 @@ import { Route as MapRouteImport } from './routes/map'
 import { Route as MeshRouteImport } from './routes/mesh'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as SetupRouteImport } from './routes/setup'
 import { Route as SosRouteImport } from './routes/sos'
 
 const IndexRoute = IndexRouteImport.update({
@@ -71,6 +72,11 @@ const SettingsRoute = SettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SetupRoute = SetupRouteImport.update({
+  id: '/setup',
+  path: '/setup',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SosRoute = SosRouteImport.update({
   id: '/sos',
   path: '/sos',
@@ -88,6 +94,7 @@ export interface FileRoutesByFullPath {
   '/mesh': typeof MeshRoute
   '/profile': typeof ProfileRoute
   '/settings': typeof SettingsRoute
+  '/setup': typeof SetupRoute
   '/sos': typeof SosRoute
 }
 export interface FileRoutesByTo {
@@ -101,6 +108,7 @@ export interface FileRoutesByTo {
   '/mesh': typeof MeshRoute
   '/profile': typeof ProfileRoute
   '/settings': typeof SettingsRoute
+  '/setup': typeof SetupRoute
   '/sos': typeof SosRoute
 }
 export interface FileRoutesById {
@@ -115,6 +123,7 @@ export interface FileRoutesById {
   '/mesh': typeof MeshRoute
   '/profile': typeof ProfileRoute
   '/settings': typeof SettingsRoute
+  '/setup': typeof SetupRoute
   '/sos': typeof SosRoute
 }
 export interface FileRouteTypes {
@@ -130,6 +139,7 @@ export interface FileRouteTypes {
     | '/mesh'
     | '/profile'
     | '/settings'
+    | '/setup'
     | '/sos'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -143,6 +153,7 @@ export interface FileRouteTypes {
     | '/mesh'
     | '/profile'
     | '/settings'
+    | '/setup'
     | '/sos'
   id:
     | '__root__'
@@ -156,6 +167,7 @@ export interface FileRouteTypes {
     | '/mesh'
     | '/profile'
     | '/settings'
+    | '/setup'
     | '/sos'
   fileRoutesById: FileRoutesById
 }
@@ -170,6 +182,7 @@ export interface RootRouteChildren {
   MeshRoute: typeof MeshRoute
   ProfileRoute: typeof ProfileRoute
   SettingsRoute: typeof SettingsRoute
+  SetupRoute: typeof SetupRoute
   SosRoute: typeof SosRoute
 }
 
@@ -245,6 +258,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/setup': {
+      id: '/setup'
+      path: '/setup'
+      fullPath: '/setup'
+      preLoaderRoute: typeof SetupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sos': {
       id: '/sos'
       path: '/sos'
@@ -266,6 +286,7 @@ const rootRouteChildren: RootRouteChildren = {
   MeshRoute: MeshRoute,
   ProfileRoute: ProfileRoute,
   SettingsRoute: SettingsRoute,
+  SetupRoute: SetupRoute,
   SosRoute: SosRoute,
 }
 export const routeTree = rootRouteImport
