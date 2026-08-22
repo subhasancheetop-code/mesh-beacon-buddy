@@ -5,8 +5,6 @@ import {
   Map,
   Bot,
   Siren,
-  BatteryMedium,
-  Wifi,
   Menu,
   Home,
   Settings,
@@ -70,14 +68,6 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="hidden items-center gap-1.5 text-xs sm:flex">
               <span className="h-2 w-2 animate-pulse rounded-full bg-safe" />
               <span className="label-mono text-safe">mesh live</span>
-            </span>
-            <span className="hidden items-center gap-1 text-xs sm:flex">
-              <Wifi className="h-3.5 w-3.5 opacity-40" />
-              <span className="line-through opacity-60">net</span>
-            </span>
-            <span className="flex items-center gap-1 text-xs">
-              <BatteryMedium className="h-3.5 w-3.5" />
-              62%
             </span>
             <button
               type="button"
