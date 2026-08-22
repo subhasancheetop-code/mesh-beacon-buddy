@@ -42,8 +42,15 @@ export const Route = createFileRoute("/")({
 const signalBars = [40, 62, 84, 100, 76];
 
 function Home() {
+  const navigate = useNavigate();
   const direct = peers.filter((p) => p.hops === 1).length;
   const relayed = peers.length - direct;
+
+  useEffect(() => {
+    if (!isSetupComplete()) {
+      void navigate({ to: "/setup" });
+    }
+  }, [navigate]);
 
   return (
     <AppShell>
