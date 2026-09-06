@@ -1,9 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import {
-  MessageSquare,
-  Map,
-  Bot,
   Users,
   SignalHigh,
   Siren,
@@ -16,7 +13,10 @@ import { AppShell } from "@/components/AppShell";
 import { isSetupComplete } from "@/lib/medical-profile";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CyclonePredictionMap } from "@/components/CyclonePredictionMap";
+import { WeatherPanel } from "@/components/WeatherPanel";
 import { peers, zoneMeta } from "@/lib/mesh-data";
+
 
 export const Route = createFileRoute("/")({
   head: () => ({
