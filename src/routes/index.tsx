@@ -1,9 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import {
-  MessageSquare,
-  Map,
-  Bot,
   Users,
   SignalHigh,
   Siren,
@@ -16,7 +13,10 @@ import { AppShell } from "@/components/AppShell";
 import { isSetupComplete } from "@/lib/medical-profile";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CyclonePredictionMap } from "@/components/CyclonePredictionMap";
+import { WeatherPanel } from "@/components/WeatherPanel";
 import { peers, zoneMeta } from "@/lib/mesh-data";
+
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -98,11 +98,14 @@ function Home() {
         <Stat icon={BatteryMedium} value={String(relayed)} label="via relay" tone="text-accent" />
       </div>
 
-      <section className="mt-4 grid grid-cols-3 gap-3">
-        <Shortcut to="/mesh" label="Chats" icon={MessageSquare} note="4 unread" />
-        <Shortcut to="/map" label="Map" icon={Map} note="live rescuers" />
-        <Shortcut to="/assistant" label="Aid AI" icon={Bot} note="offline help" />
-      </section>
+      <div className="mt-4">
+        <CyclonePredictionMap />
+      </div>
+
+      <div className="mt-4">
+        <WeatherPanel />
+      </div>
+
 
       <section className="panel mt-4 flex items-center justify-between gap-3 border-danger/40 p-4">
         <div>
@@ -163,28 +166,6 @@ function Home() {
   );
 }
 
-function Shortcut({
-  to,
-  label,
-  icon: Icon,
-  note,
-}: {
-  to: string;
-  label: string;
-  icon: React.ElementType;
-  note: string;
-}) {
-  return (
-    <Link
-      to={to}
-      className="panel flex flex-col items-center gap-1.5 p-4 transition-colors hover:border-primary/40 hover:bg-secondary/40"
-    >
-      <Icon className="h-6 w-6 text-primary" />
-      <span className="text-sm font-medium">{label}</span>
-      <span className="label-mono text-muted-foreground">{note}</span>
-    </Link>
-  );
-}
 
 function Stat({
   icon: Icon,
