@@ -98,11 +98,14 @@ function Home() {
         <Stat icon={BatteryMedium} value={String(relayed)} label="via relay" tone="text-accent" />
       </div>
 
-      <section className="mt-4 grid grid-cols-3 gap-3">
-        <Shortcut to="/mesh" label="Chats" icon={MessageSquare} note="4 unread" />
-        <Shortcut to="/map" label="Map" icon={Map} note="live rescuers" />
-        <Shortcut to="/assistant" label="Aid AI" icon={Bot} note="offline help" />
-      </section>
+      <div className="mt-4">
+        <CyclonePredictionMap />
+      </div>
+
+      <div className="mt-4">
+        <WeatherPanel />
+      </div>
+
 
       <section className="panel mt-4 flex items-center justify-between gap-3 border-danger/40 p-4">
         <div>
