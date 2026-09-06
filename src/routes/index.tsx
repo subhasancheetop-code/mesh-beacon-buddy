@@ -166,28 +166,6 @@ function Home() {
   );
 }
 
-function Shortcut({
-  to,
-  label,
-  icon: Icon,
-  note,
-}: {
-  to: string;
-  label: string;
-  icon: React.ElementType;
-  note: string;
-}) {
-  return (
-    <Link
-      to={to}
-      className="panel flex flex-col items-center gap-1.5 p-4 transition-colors hover:border-primary/40 hover:bg-secondary/40"
-    >
-      <Icon className="h-6 w-6 text-primary" />
-      <span className="text-sm font-medium">{label}</span>
-      <span className="label-mono text-muted-foreground">{note}</span>
-    </Link>
-  );
-}
 
 function Stat({
   icon: Icon,
