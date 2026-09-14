@@ -21,16 +21,16 @@ import { peers, zoneMeta } from "@/lib/mesh-data";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "BeaconMesh Home — Mesh Signal, Peers & Quick Actions" },
+      { title: "RAVEN Home — Cyclone Forecast & Mesh Status" },
       {
         name: "description",
         content:
-          "See your Bluetooth mesh signal strength, connected peers and how many people are reachable, with one-tap shortcuts to chats, map and the emergency AI assistant.",
+          "Track cyclone movement, formation signals, damage risk, local weather and nearby Bluetooth mesh peers with RAVEN.",
       },
-      { property: "og:title", content: "BeaconMesh Home — Mesh Signal & Quick Actions" },
+      { property: "og:title", content: "RAVEN Cyclone Forecast & Mesh Status" },
       {
         property: "og:description",
-        content: "Mesh signal strength, connected peers and shortcuts to chat, map and Aid AI.",
+        content: "Cyclone intelligence, local weather and emergency mesh connectivity in one operational view.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
