@@ -44,20 +44,23 @@ const daily: { day: string; hi: number; lo: number; cond: Cond; rain: number }[]
 export function WeatherPanel() {
   return (
     <section className="panel overflow-hidden">
-      <div className="flex items-center justify-between gap-3 p-4">
+      <div className="relative overflow-hidden border-b border-border/70 bg-secondary/25 p-5">
+        <div className="absolute inset-y-0 right-0 w-1/2 bg-gradient-to-l from-primary/10 to-transparent" />
+        <div className="relative flex items-start justify-between gap-3">
         <div>
-          <p className="label-mono text-muted-foreground">weather · sector 6</p>
+          <p className="label-mono text-primary">local conditions · sector 6</p>
           <div className="mt-1 flex items-end gap-2">
-            <p className="font-display text-4xl font-bold leading-none tabular-nums">28°</p>
+            <p className="font-display text-6xl font-bold leading-none tabular-nums">28°</p>
             <p className="pb-0.5 text-sm text-muted-foreground">Feels 34°</p>
           </div>
-          <p className="mt-1 text-sm font-medium">Thunderstorms · heavy rain</p>
+          <p className="mt-2 text-base font-semibold">Thunderstorms · heavy rain</p>
           <p className="text-xs text-muted-foreground">H 29° · L 25°</p>
         </div>
-        <CloudLightning className="h-14 w-14 text-primary" />
+        <div className="rounded-md border border-primary/30 bg-primary/10 p-3"><CloudLightning className="h-12 w-12 text-primary" /></div>
+        </div>
       </div>
 
-      <div className="grid grid-cols-4 gap-px border-y border-border/70 bg-border/70">
+      <div className="grid grid-cols-2 gap-px bg-border/70 sm:grid-cols-4">
         <Cell icon={Droplets} label="humidity" value="88%" />
         <Cell icon={Wind} label="wind" value="52 km/h" />
         <Cell icon={Gauge} label="pressure" value="978 hPa" />
@@ -68,35 +71,35 @@ export function WeatherPanel() {
         <Cell icon={Sunset} label="sunset" value="18:12" />
       </div>
 
-      <div className="p-4">
-        <p className="label-mono text-muted-foreground">hourly</p>
-        <div className="mt-3 flex gap-3 overflow-x-auto pb-1">
+      <div className="p-4 sm:p-5">
+        <div className="flex items-center justify-between"><p className="label-mono text-muted-foreground">hourly outlook</p><p className="text-[10px] text-muted-foreground">Rain probability</p></div>
+        <div className="mt-3 flex gap-2 overflow-x-auto pb-2">
           {hourly.map((h) => {
             const Icon = icons[h.cond];
             return (
               <div
                 key={h.time}
-                className="flex min-w-14 flex-col items-center gap-1.5 rounded-md bg-secondary/40 px-2.5 py-2.5"
+                className={`flex min-w-[4.5rem] flex-col items-center gap-2 rounded-md border px-2.5 py-3 ${h.time === "Now" ? "border-primary/50 bg-primary/10" : "border-border/60 bg-secondary/25"}`}
               >
                 <span className="label-mono text-muted-foreground">{h.time}</span>
                 <Icon className="h-4 w-4 text-primary" />
                 <span className="text-sm font-semibold tabular-nums">{h.temp}°</span>
-                <span className="text-[11px] text-accent tabular-nums">{h.rain}%</span>
+                 <span className="flex items-center gap-1 text-[11px] text-primary tabular-nums"><Droplets className="h-3 w-3" />{h.rain}%</span>
               </div>
             );
           })}
         </div>
 
-        <p className="label-mono mt-4 text-muted-foreground">5-day forecast</p>
-        <ul className="mt-2 divide-y divide-border/70">
+        <p className="label-mono mt-5 text-muted-foreground">5-day outlook</p>
+        <ul className="mt-2 overflow-hidden rounded-md border border-border/70 divide-y divide-border/70">
           {daily.map((d) => {
             const Icon = icons[d.cond];
             return (
-              <li key={d.day} className="flex items-center gap-3 py-2.5">
-                <span className="w-14 text-sm font-medium">{d.day}</span>
+              <li key={d.day} className="flex items-center gap-3 bg-card px-3 py-3">
+                <span className="w-14 text-sm font-semibold">{d.day}</span>
                 <Icon className="h-4 w-4 text-primary" />
                 <span className="w-10 text-xs tabular-nums text-accent">{d.rain}%</span>
-                <div className="h-1.5 flex-1 rounded-full bg-secondary">
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-secondary">
                   <div
                     className="h-1.5 rounded-full bg-primary/70"
                     style={{ width: `${(d.hi - 20) * 8}%` }}
@@ -124,10 +127,10 @@ function Cell({
   value: string;
 }) {
   return (
-    <div className="flex flex-col items-center gap-1 bg-card p-3">
-      <Icon className="h-4 w-4 text-muted-foreground" />
+    <div className="flex flex-col items-start gap-1 bg-card p-3.5">
+      <Icon className="h-4 w-4 text-primary" />
       <span className="text-sm font-semibold">{value}</span>
-      <span className="label-mono text-center text-muted-foreground">{label}</span>
+      <span className="label-mono text-muted-foreground">{label}</span>
     </div>
   );
 }
