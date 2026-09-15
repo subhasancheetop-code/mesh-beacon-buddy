@@ -8,7 +8,7 @@ import { Slider } from "@/components/ui/slider";
 export const Route = createFileRoute("/settings")({
   head: () => ({
     meta: [
-      { title: "Settings — Relay, Privacy & Power | BeaconMesh" },
+      { title: "Settings — Relay, Privacy & Power | RAVEN" },
       {
         name: "description",
         content:

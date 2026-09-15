@@ -73,7 +73,7 @@ export function WeatherPanel() {
 
       <div className="p-4 sm:p-5">
         <div className="flex items-center justify-between"><p className="label-mono text-muted-foreground">hourly outlook</p><p className="text-[10px] text-muted-foreground">Rain probability</p></div>
-        <div className="mt-3 flex gap-2 overflow-x-auto pb-2">
+        <div className="invisible-scrollbar mt-3 flex gap-2 overflow-x-auto pb-2">
           {hourly.map((h) => {
             const Icon = icons[h.cond];
             return (

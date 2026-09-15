@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/assistant")({
   head: () => ({
     meta: [
-      { title: "Aid AI — Offline Emergency & Medical Assistant | BeaconMesh" },
+      { title: "Aid AI — Offline Emergency & Medical Assistant | RAVEN" },
       {
         name: "description",
         content:
