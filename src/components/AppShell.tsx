@@ -1,6 +1,5 @@
 import { Link } from "@tanstack/react-router";
 import {
-  Radio,
   MessageSquare,
   Map,
   Bot,
@@ -16,8 +15,9 @@ import {
   Moon,
   HardDrive,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useTheme } from "@/lib/theme";
+import ravenMark from "@/assets/raven-mark.png.asset.json";
 import {
   Sheet,
   SheetContent,
@@ -44,7 +44,7 @@ const menu = [
   { to: "/data-storage", label: "Data & Storage", icon: HardDrive, note: "Storage & network usage" },
   { to: "/appearance", label: "Appearance", icon: Palette, note: "Theme & readability" },
   { to: "/language", label: "Language", icon: Languages, note: "Offline language packs" },
-  { to: "/about", label: "About us", icon: Info, note: "Why BeaconMesh exists" },
+  { to: "/about", label: "About us", icon: Info, note: "Why RAVEN exists" },
 ] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -57,12 +57,16 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         <div className="flex items-center justify-between gap-3 px-4 py-3">
           <Link to="/" className="flex items-center gap-2">
-            <span className="relative flex h-8 w-8 items-center justify-center rounded-md bg-primary/15 ring-1 ring-primary/40">
-              <Radio className="h-4 w-4 text-primary" />
+            <span
+              className="raven-logo-mark relative block h-8 w-8 shrink-0"
+              style={{ "--raven-logo": `url(${ravenMark.url})` } as CSSProperties}
+              aria-hidden="true"
+            >
+              <img src={ravenMark.url} alt="" className="h-full w-full object-contain opacity-0" />
             </span>
             <span className="leading-none">
               <span className="block font-display text-base font-bold tracking-tight">
-                BEACON<span className="text-primary">MESH</span>
+                RAVEN
               </span>
               <span className="label-mono block text-muted-foreground">offline first</span>
             </span>

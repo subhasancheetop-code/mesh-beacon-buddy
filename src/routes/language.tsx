@@ -6,7 +6,7 @@ import { AppShell } from "@/components/AppShell";
 export const Route = createFileRoute("/language")({
   head: () => ({
     meta: [
-      { title: "Language — Offline Language Packs | BeaconMesh" },
+      { title: "Language — Offline Language Packs | RAVEN" },
       {
         name: "description",
         content:

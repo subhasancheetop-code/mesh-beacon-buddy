@@ -79,13 +79,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "BeaconMesh — Offline Emergency Mesh Network" },
+      { title: "RAVEN — Offline Emergency Mesh Network" },
       {
         name: "description",
         content:
           "Encrypted SOS, messaging and rescue navigation over a Bluetooth mesh — no internet, WiFi or SIM required.",
       },
-      { property: "og:title", content: "BeaconMesh — Offline Emergency Mesh Network" },
+      { property: "og:title", content: "RAVEN — Offline Emergency Mesh Network" },
       {
         property: "og:description",
         content: "Encrypted SOS and rescue navigation with no internet, WiFi or SIM.",
@@ -105,7 +105,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/favicon.png", type: "image/png" },
     ],
   }),
   shellComponent: RootShell,

@@ -8,7 +8,7 @@ import { accentThemes, useTheme, type Mode } from "@/lib/theme";
 export const Route = createFileRoute("/appearance")({
   head: () => ({
     meta: [
-      { title: "Appearance — Theme & Readability | BeaconMesh" },
+      { title: "Appearance — Theme & Readability | RAVEN" },
       {
         name: "description",
         content:

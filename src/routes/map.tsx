@@ -8,7 +8,7 @@ import { mapPins, zones, zoneMeta, type MapPin as Pin } from "@/lib/mesh-data";
 export const Route = createFileRoute("/map")({
   head: () => ({
     meta: [
-      { title: "Live Rescue Map & Danger Zones | BeaconMesh" },
+      { title: "Live Rescue Map & Danger Zones | RAVEN" },
       {
         name: "description",
         content:

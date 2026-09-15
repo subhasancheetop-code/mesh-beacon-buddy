@@ -5,13 +5,13 @@ import { AppShell } from "@/components/AppShell";
 export const Route = createFileRoute("/about")({
   head: () => ({
     meta: [
-      { title: "About Us — Why BeaconMesh Exists" },
+      { title: "About Us — Why RAVEN Exists" },
       {
         name: "description",
         content:
-          "BeaconMesh keeps people connected when towers fall: encrypted Bluetooth mesh messaging, 250 m SOS broadcast, live rescuer maps and an offline emergency AI assistant.",
+          "RAVEN keeps people connected when towers fall: encrypted Bluetooth mesh messaging, 250 m SOS broadcast, live rescuer maps and an offline emergency AI assistant.",
       },
-      { property: "og:title", content: "About Us — Why BeaconMesh Exists" },
+      { property: "og:title", content: "About Us — Why RAVEN Exists" },
       {
         property: "og:description",
         content: "Encrypted Bluetooth mesh built for disasters, when networks go dark.",
@@ -27,7 +27,7 @@ const pillars = [
   { icon: Radio, title: "No network needed", body: "Phones relay for each other over Bluetooth, hop by hop, up to 3 hops." },
   { icon: Lock, title: "Private by design", body: "Messages are sealed with x25519 keys; relays only carry ciphertext." },
   { icon: HeartPulse, title: "Built for the worst day", body: "SOS, triage guidance and shelter routing work with zero connectivity." },
-  { icon: Users, title: "Community powered", body: "The more people running BeaconMesh, the wider the mesh reaches." },
+  { icon: Users, title: "Community powered", body: "The more people running RAVEN, the wider the mesh reaches." },
 ];
 
 function AboutPage() {
@@ -39,7 +39,7 @@ function AboutPage() {
           When the towers go dark, the mesh stays lit.
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-          BeaconMesh was built after seeing families lose contact for days during floods and
+          RAVEN was built after seeing families lose contact for days during floods and
           earthquakes. Every phone becomes a relay, so a message can travel through strangers to
           reach the people who can help.
         </p>
@@ -56,7 +56,7 @@ function AboutPage() {
       </div>
 
       <p className="mt-4 text-center text-xs text-muted-foreground">
-        BeaconMesh · v1.4.0 · works fully offline
+        RAVEN · v1.4.0 · works fully offline
       </p>
     </AppShell>
   );

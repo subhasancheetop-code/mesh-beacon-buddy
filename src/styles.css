@@ -226,6 +226,53 @@
   backdrop-filter: blur(8px);
 }
 
+@utility invisible-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.raven-logo-mark {
+  background-color: var(--primary);
+  mask-image: var(--raven-logo);
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+  -webkit-mask-image: var(--raven-logo);
+  -webkit-mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+}
+
+.mobile-marquee {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.mobile-marquee-track {
+  display: flex;
+  min-width: max-content;
+  align-items: baseline;
+}
+
+@media (max-width: 639px) {
+  .mobile-marquee-track {
+    animation: mobile-marquee 8s linear infinite alternate;
+  }
+}
+
+@keyframes mobile-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(-100% + 8.5rem));
+  }
+}
+
 @keyframes sos-pulse {
   0% {
     box-shadow:
@@ -256,6 +303,14 @@
   to {
     transform: scale(1.6);
     opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-marquee-track,
+  .sos-glow,
+  .radar-ping {
+    animation: none;
   }
 }
 

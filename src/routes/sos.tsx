@@ -10,13 +10,13 @@ import { peers, helpTypes, zoneMeta } from "@/lib/mesh-data";
 export const Route = createFileRoute("/sos")({
   head: () => ({
     meta: [
-      { title: "SOS Broadcast — 250 m Emergency Alert | BeaconMesh" },
+      { title: "SOS Broadcast — 250 m Emergency Alert | RAVEN" },
       {
         name: "description",
         content:
           "Send encrypted SOS alerts, chat and call over a Bluetooth mesh with no internet, WiFi or SIM. Broadcast your location and the help you need to everyone within 250 m.",
       },
-      { property: "og:title", content: "SOS Broadcast — 250 m Emergency Alert | BeaconMesh" },
+      { property: "og:title", content: "SOS Broadcast — 250 m Emergency Alert | RAVEN" },
       {
         property: "og:description",
         content: "Encrypted, internet-free emergency messaging and 250 m SOS broadcast.",

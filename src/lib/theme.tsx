@@ -24,8 +24,8 @@ export const accentThemes: { id: AccentTheme; label: string; note: string; swatc
   },
 ];
 
-const THEME_KEY = "beaconmesh:accent";
-const MODE_KEY = "beaconmesh:mode";
+const THEME_KEY = "raven:accent";
+const MODE_KEY = "raven:mode";
 
 type ThemeContextValue = {
   accent: AccentTheme;

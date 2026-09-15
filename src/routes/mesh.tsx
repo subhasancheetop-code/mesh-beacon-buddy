@@ -15,7 +15,7 @@ import {
 export const Route = createFileRoute("/mesh")({
   head: () => ({
     meta: [
-      { title: "Chats — Personal & Public Offline Messaging | BeaconMesh" },
+      { title: "Chats — Personal & Public Offline Messaging | RAVEN" },
       {
         name: "description",
         content:

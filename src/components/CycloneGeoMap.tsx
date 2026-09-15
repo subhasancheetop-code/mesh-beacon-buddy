@@ -38,8 +38,8 @@ function loadMaps(): Promise<MapsApi> {
       return;
     }
 
-    const key = import.meta.env.VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY;
-    const channel = import.meta.env.VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_TRACKING_ID;
+    const key = import.meta.env["VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY"];
+    const channel = import.meta.env["VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_TRACKING_ID"];
     if (!key) {
       reject(new Error("Map key unavailable"));
       return;
@@ -54,7 +54,7 @@ function loadMaps(): Promise<MapsApi> {
     const existing = document.querySelector<HTMLScriptElement>("script[data-raven-maps]");
     if (existing) return;
     const script = document.createElement("script");
-    script.dataset.ravenMaps = "true";
+    script.dataset["ravenMaps"] = "true";
     script.async = true;
     script.onerror = () => reject(new Error("Map failed to load"));
     script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&loading=async&callback=initRavenCycloneMap&channel=${encodeURIComponent(channel ?? "raven-cyclone")}`;
@@ -77,15 +77,6 @@ export function CycloneGeoMap() {
           disableDefaultUI: true,
           gestureHandling: "cooperative",
           clickableIcons: false,
-          styles: [
-            { featureType: "poi", stylers: [{ visibility: "off" }] },
-            { featureType: "transit", stylers: [{ visibility: "off" }] },
-            { elementType: "labels.text.fill", stylers: [{ color: "#d4d4d8" }] },
-            { elementType: "labels.text.stroke", stylers: [{ color: "#18181b" }] },
-            { featureType: "water", elementType: "geometry", stylers: [{ color: "#172033" }] },
-            { featureType: "landscape", elementType: "geometry", stylers: [{ color: "#27272a" }] },
-            { featureType: "road", stylers: [{ visibility: "simplified" }, { color: "#3f3f46" }] },
-          ],
         });
 
         new maps.Polygon({
@@ -152,7 +143,7 @@ export function CycloneGeoMap() {
           <p className="text-sm text-muted-foreground">Geographic map unavailable. Storm data remains available below.</p>
         </div>
       )}
-      <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-3 bg-gradient-to-b from-background/90 to-transparent p-3 pb-12">
+      <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-3">
         <div className="flex flex-wrap gap-2">
           <span className="flex items-center gap-1.5 rounded bg-danger px-2 py-1 text-[10px] font-bold uppercase text-destructive-foreground">
             <AlertTriangle className="h-3 w-3" /> Extreme risk

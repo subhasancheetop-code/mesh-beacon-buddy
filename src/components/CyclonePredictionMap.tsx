@@ -94,7 +94,7 @@ export function CyclonePredictionMap() {
           <Risk icon={Building2} label="Infrastructure" value="Critical" note="coastal housing" tone="danger" />
         </div>
 
-        <div className="mt-5 overflow-x-auto pb-1">
+        <div className="invisible-scrollbar mt-5 overflow-x-auto pb-1">
           <div className="flex min-w-[620px] items-start">
             {cycloneTrack.map((point, index) => (
               <div key={point.id} className="relative flex-1 pr-3 last:pr-0">
@@ -164,7 +164,15 @@ function Risk({ icon: Icon, label, value, note, tone }: { icon: React.ElementTyp
   return (
     <div className={`rounded-md border p-3 ${tone === "danger" ? "border-danger/30 bg-danger/10" : "border-warning/30 bg-warning/10"}`}>
       <Icon className={`h-4 w-4 ${tone === "danger" ? "text-danger" : "text-warning"}`} />
-      <p className="label-mono mt-2 text-muted-foreground">{label}</p><p className="mt-1 text-sm font-bold">{value}</p><p className="text-[10px] text-muted-foreground">{note}</p>
+      <div className="mobile-marquee mt-2">
+        <div className="mobile-marquee-track">
+          <span className="label-mono text-muted-foreground">{label}</span>
+          <span className="mx-2 text-muted-foreground sm:hidden">·</span>
+          <span className="text-sm font-bold">{value}</span>
+          <span className="mx-2 text-muted-foreground sm:hidden">·</span>
+          <span className="text-[10px] text-muted-foreground">{note}</span>
+        </div>
+      </div>
     </div>
   );
 }
