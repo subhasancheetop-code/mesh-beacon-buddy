@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { useTheme } from "@/lib/theme";
-import ravenLogo from "@/assets/raven-logo.png.asset.json";
+import ravenMark from "@/assets/raven-mark.png.asset.json";
 import {
   Sheet,
   SheetContent,
@@ -59,10 +59,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link to="/" className="flex items-center gap-2">
             <span
               className="raven-logo-mark relative block h-8 w-8 shrink-0"
-              style={{ "--raven-logo": `url(${ravenLogo.url})` } as CSSProperties}
+              style={{ "--raven-logo": `url(${ravenMark.url})` } as CSSProperties}
               aria-hidden="true"
             >
-              <img src={ravenLogo.url} alt="" className="h-full w-full object-contain opacity-0" />
+              <img src={ravenMark.url} alt="" className="h-full w-full object-contain opacity-0" />
             </span>
             <span className="leading-none">
               <span className="block font-display text-base font-bold tracking-tight">
