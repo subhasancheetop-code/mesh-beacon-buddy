@@ -38,8 +38,8 @@ function loadMaps(): Promise<MapsApi> {
       return;
     }
 
-    const key = import.meta.env.VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY;
-    const channel = import.meta.env.VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_TRACKING_ID;
+    const key = import.meta.env["VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY"];
+    const channel = import.meta.env["VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_TRACKING_ID"];
     if (!key) {
       reject(new Error("Map key unavailable"));
       return;
@@ -54,7 +54,7 @@ function loadMaps(): Promise<MapsApi> {
     const existing = document.querySelector<HTMLScriptElement>("script[data-raven-maps]");
     if (existing) return;
     const script = document.createElement("script");
-    script.dataset.ravenMaps = "true";
+    script.dataset["ravenMaps"] = "true";
     script.async = true;
     script.onerror = () => reject(new Error("Map failed to load"));
     script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&loading=async&callback=initRavenCycloneMap&channel=${encodeURIComponent(channel ?? "raven-cyclone")}`;

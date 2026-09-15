@@ -15,7 +15,7 @@ import {
   Moon,
   HardDrive,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useTheme } from "@/lib/theme";
 import ravenLogo from "@/assets/raven-logo.png.asset.json";
 import {
@@ -59,7 +59,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link to="/" className="flex items-center gap-2">
             <span
               className="raven-logo-mark relative block h-8 w-8 shrink-0"
-              style={{ "--raven-logo": `url(${ravenLogo.url})` } as React.CSSProperties}
+              style={{ "--raven-logo": `url(${ravenLogo.url})` } as CSSProperties}
               aria-hidden="true"
             >
               <img src={ravenLogo.url} alt="" className="h-full w-full object-contain opacity-0" />
