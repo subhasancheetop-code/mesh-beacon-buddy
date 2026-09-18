@@ -45,6 +45,24 @@ function Home() {
   const navigate = useNavigate();
   const direct = peers.filter((p) => p.hops === 1).length;
   const relayed = peers.length - direct;
+  const { effective } = useLocation();
+  const point = effective ?? FALLBACK_LOCATION;
+  const weatherFn = useServerFn(getLiveWeather);
+  const stormFn = useServerFn(getStormIntel);
+
+  const live = useQuery({
+    queryKey: ["live-weather", point.lat.toFixed(2), point.lng.toFixed(2)],
+    enabled: effective !== null,
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const [weather, storm] = await Promise.all([
+        weatherFn({ data: point }),
+        stormFn({ data: point }),
+      ]);
+      return { weather, storm };
+    },
+  });
+
 
   useEffect(() => {
     if (!isSetupComplete()) {
