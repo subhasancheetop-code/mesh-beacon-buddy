@@ -2,18 +2,14 @@
 
 export type MapsApi = any;
 
-declare global {
-  interface Window {
-    google?: { maps?: MapsApi };
-    initRavenMaps?: () => void;
-  }
-}
+type MapsWindow = Window & { google?: { maps?: MapsApi }; initRavenMaps?: () => void };
 
 let pending: Promise<MapsApi> | undefined;
 
 export function loadGoogleMaps(): Promise<MapsApi> {
   if (typeof window === "undefined") return Promise.reject(new Error("Maps unavailable"));
-  if (window.google?.maps) return Promise.resolve(window.google.maps);
+  const w = window as MapsWindow;
+  if (w.google?.maps) return Promise.resolve(w.google.maps);
   if (pending) return pending;
 
   pending = new Promise<MapsApi>((resolve, reject) => {
@@ -24,11 +20,12 @@ export function loadGoogleMaps(): Promise<MapsApi> {
       return;
     }
 
-    window.initRavenMaps = () => {
-      const maps = window.google?.maps;
+    w.initRavenMaps = () => {
+      const maps = w.google?.maps;
       if (maps) resolve(maps);
       else reject(new Error("Map failed to initialize"));
     };
+
 
     const script = document.createElement("script");
     script.async = true;

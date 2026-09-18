@@ -16,6 +16,19 @@ import { Button } from "@/components/ui/button";
 import { CyclonePredictionMap } from "@/components/CyclonePredictionMap";
 import { WeatherPanel } from "@/components/WeatherPanel";
 import { peers, zoneMeta } from "@/lib/mesh-data";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { getLiveWeather, getStormIntel } from "@/lib/weather.functions";
+import { useLocation, FALLBACK_LOCATION } from "@/hooks/use-location";
+
+function LiveSkeleton({ label }: { label: string }) {
+  return (
+    <div className="panel grid h-56 place-items-center p-6 text-center">
+      <p className="text-sm text-muted-foreground">{label}</p>
+    </div>
+  );
+}
+
 
 
 export const Route = createFileRoute("/")({
@@ -45,6 +58,24 @@ function Home() {
   const navigate = useNavigate();
   const direct = peers.filter((p) => p.hops === 1).length;
   const relayed = peers.length - direct;
+  const { effective } = useLocation();
+  const point = effective ?? FALLBACK_LOCATION;
+  const weatherFn = useServerFn(getLiveWeather);
+  const stormFn = useServerFn(getStormIntel);
+
+  const live = useQuery({
+    queryKey: ["live-weather", point.lat.toFixed(2), point.lng.toFixed(2)],
+    enabled: effective !== null,
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const [weather, storm] = await Promise.all([
+        weatherFn({ data: point }),
+        stormFn({ data: point }),
+      ]);
+      return { weather, storm };
+    },
+  });
+
 
   useEffect(() => {
     if (!isSetupComplete()) {
@@ -99,12 +130,18 @@ function Home() {
       </div>
 
       <div className="mt-4">
-        <CyclonePredictionMap />
+        {live.isLoading || !live.data ? (
+          <LiveSkeleton label={live.isError ? "Live weather unavailable right now." : "Getting live storm and weather data…"} />
+        ) : (
+          <>
+            <CyclonePredictionMap storm={live.data.storm} weather={live.data.weather} center={point} />
+            <div className="mt-4">
+              <WeatherPanel weather={live.data.weather} />
+            </div>
+          </>
+        )}
       </div>
 
-      <div className="mt-4">
-        <WeatherPanel />
-      </div>
 
 
       <section className="panel mt-4 flex items-center justify-between gap-3 border-danger/40 p-4">
