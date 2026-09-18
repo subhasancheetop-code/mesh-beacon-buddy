@@ -1,0 +1,426 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
+import { Download, Hospital, Tent, Crosshair, Route as RouteIcon, WifiOff, Trash2, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { loadGoogleMaps } from "@/lib/google-maps";
+import { getNearbyFacilities, getRouteTo, type Facility, type RouteResult } from "@/lib/places.functions";
+import { buildLocalZones, severityFromWeather, zoneHex, type LocalZone } from "@/lib/zones";
+import { zoneMeta } from "@/lib/mesh-data";
+import { distanceMeters, formatDistance, pixelOffset } from "@/lib/geo";
+import { deletePack, loadCachedTile, readPack, savePack, type OfflinePack } from "@/lib/offline-maps";
+import { useLocation, FALLBACK_LOCATION } from "@/hooks/use-location";
+
+type Coords = { lat: number; lng: number };
+
+export function AreaMap({ severityHint }: { severityHint?: { windKph: number; rain: number } }) {
+  const { coords, denied } = useLocation();
+  const me = coords ?? FALLBACK_LOCATION;
+  const [online, setOnline] = useState(true);
+  const [pack, setPack] = useState<OfflinePack | null>(null);
+  const [downloading, setDownloading] = useState(false);
+  const [selected, setSelected] = useState<Facility | null>(null);
+  const [route, setRoute] = useState<RouteResult | null>(null);
+  const [routing, setRouting] = useState(false);
+
+  const facilitiesFn = useServerFn(getNearbyFacilities);
+  const routeFn = useServerFn(getRouteTo);
+
+  useEffect(() => {
+    setPack(readPack());
+    const sync = () => setOnline(navigator.onLine);
+    sync();
+    window.addEventListener("online", sync);
+    window.addEventListener("offline", sync);
+    return () => {
+      window.removeEventListener("online", sync);
+      window.removeEventListener("offline", sync);
+    };
+  }, []);
+
+  const query = useQuery({
+    queryKey: ["facilities", me.lat.toFixed(2), me.lng.toFixed(2)],
+    enabled: online,
+    staleTime: 10 * 60_000,
+    queryFn: () => facilitiesFn({ data: me }),
+  });
+
+  const facilities = useMemo<Facility[]>(
+    () => (online ? (query.data ?? pack?.facilities ?? []) : (pack?.facilities ?? [])),
+    [online, query.data, pack],
+  );
+
+  const zones = useMemo<LocalZone[]>(
+    () =>
+      pack && !online
+        ? pack.zones
+        : buildLocalZones(me, severityFromWeather(severityHint?.windKph ?? 0, severityHint?.rain ?? 0)),
+    [pack, online, me, severityHint],
+  );
+
+  const navigateTo = useCallback(
+    async (facility: Facility) => {
+      setSelected(facility);
+      const cached = pack?.routes[facility.id];
+      if (!online) {
+        setRoute(cached ?? null);
+        if (!cached) toast.info("This destination was not saved for offline use. Showing direct bearing only.");
+        return;
+      }
+      setRouting(true);
+      try {
+        const result = await routeFn({ data: { origin: me, destination: { lat: facility.lat, lng: facility.lng } } });
+        setRoute(result);
+      } catch {
+        setRoute(cached ?? null);
+        toast.error("Could not build the route right now.");
+      } finally {
+        setRouting(false);
+      }
+    },
+    [me, online, pack, routeFn],
+  );
+
+  const download = useCallback(async () => {
+    setDownloading(true);
+    try {
+      const list = query.data ?? (await facilitiesFn({ data: me }));
+      const priority = [
+        ...list.filter((f) => f.kind === "hospital").slice(0, 4),
+        ...list.filter((f) => f.kind === "camp").slice(0, 4),
+      ];
+      const routes: Record<string, RouteResult> = {};
+      for (const f of priority) {
+        try {
+          routes[f.id] = await routeFn({ data: { origin: me, destination: { lat: f.lat, lng: f.lng } } });
+        } catch {
+          /* skip unreachable destination */
+        }
+      }
+      const saved = await savePack({
+        name: "My area",
+        center: me,
+        downloadedAt: new Date().toISOString(),
+        facilities: list,
+        zones,
+        routes,
+      });
+      setPack(saved);
+      toast.success(`Offline map saved · ${saved.sizeKb} KB`);
+    } catch {
+      toast.error("Download failed. Try again with a stable connection.");
+    } finally {
+      setDownloading(false);
+    }
+  }, [facilitiesFn, me, query.data, routeFn, zones]);
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <p className="label-mono text-muted-foreground">
+            {online ? "live google map" : "offline saved map"} · {denied ? "location off" : "gps active"}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            {pack ? `Saved ${new Date(pack.downloadedAt).toLocaleDateString()} · ${pack.sizeKb} KB` : "No offline map saved yet"}
+          </p>
+        </div>
+        <div className="flex gap-2">
+          {pack && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                deletePack();
+                setPack(null);
+                toast.success("Offline map deleted");
+              }}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          )}
+          <Button size="sm" onClick={() => void download()} disabled={downloading || !online}>
+            {downloading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+            {pack ? "Update offline" : "Save offline"}
+          </Button>
+        </div>
+      </div>
+
+      <div className="panel relative aspect-square overflow-hidden">
+        {online ? (
+          <LiveMap me={me} facilities={facilities} zones={zones} route={route} onSelect={(f) => void navigateTo(f)} />
+        ) : (
+          <OfflineMap me={me} pack={pack} facilities={facilities} zones={zones} route={route} />
+        )}
+
+        {!online && (
+          <span className="absolute left-3 top-3 flex items-center gap-1.5 rounded bg-warning px-2 py-1 text-[10px] font-bold uppercase text-background">
+            <WifiOff className="h-3 w-3" /> Offline map
+          </span>
+        )}
+
+        {selected && (
+          <div className="absolute inset-x-3 bottom-3 rounded-lg border border-border bg-background/95 p-3 backdrop-blur">
+            <p className="label-mono text-muted-foreground">{selected.kind === "hospital" ? "hospital" : "refuge camp"}</p>
+            <div className="mt-0.5 flex items-start justify-between gap-3">
+              <div>
+                <p className="font-display font-bold">{selected.name}</p>
+                <p className="text-xs text-muted-foreground">{selected.address}</p>
+                <p className="mt-1 text-xs">
+                  {routing
+                    ? "Building route…"
+                    : route
+                      ? `${formatDistance(route.distanceMeters)} · about ${route.durationMinutes} min by road`
+                      : `${formatDistance(distanceMeters(me, selected))} direct`}
+                </p>
+              </div>
+              <Button size="sm" onClick={() => void navigateTo(selected)}>
+                <RouteIcon className="h-4 w-4" /> Navigate
+              </Button>
+            </div>
+            {route?.steps.length ? (
+              <ol className="invisible-scrollbar mt-2 max-h-24 list-decimal overflow-y-auto pl-4 text-[11px] text-muted-foreground">
+                {route.steps.map((s, i) => (
+                  <li key={i}>{s}</li>
+                ))}
+              </ol>
+            ) : null}
+          </div>
+        )}
+      </div>
+
+      <section className="panel p-4">
+        <h2 className="text-sm font-semibold">Danger zones around you</h2>
+        <ul className="mt-3 space-y-2">
+          {zones.map((z) => (
+            <li key={z.id} className={`flex items-center gap-3 rounded-md p-2.5 ring-1 ${zoneMeta[z.level].bg} ${zoneMeta[z.level].ring}`}>
+              <span className="h-8 w-1.5 rounded-full" style={{ backgroundColor: zoneHex[z.level] }} />
+              <div className="flex-1">
+                <p className="text-sm font-medium">{z.name}</p>
+                <p className="text-xs text-muted-foreground">{z.note}</p>
+              </div>
+              <span className={`label-mono ${zoneMeta[z.level].text}`}>{zoneMeta[z.level].label}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="grid gap-3 sm:grid-cols-2">
+        {facilities.slice(0, 10).map((f) => (
+          <button
+            key={f.id}
+            onClick={() => void navigateTo(f)}
+            className="panel flex items-center gap-3 p-3.5 text-left transition-colors hover:border-primary/40"
+          >
+            <span
+              className={`flex h-9 w-9 items-center justify-center rounded-md ${f.kind === "hospital" ? "bg-danger/15 text-danger" : "bg-safe/15 text-safe"}`}
+            >
+              {f.kind === "hospital" ? <Hospital className="h-4 w-4" /> : <Tent className="h-4 w-4" />}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium">{f.name}</p>
+              <p className="truncate text-xs text-muted-foreground">
+                {formatDistance(distanceMeters(me, f))} · {f.address || "Tap to navigate"}
+              </p>
+            </div>
+            <Crosshair className="h-4 w-4 text-muted-foreground" />
+          </button>
+        ))}
+        {facilities.length === 0 && (
+          <p className="text-xs text-muted-foreground">
+            {online ? "Looking for hospitals and shelters near you…" : "Save an offline map while online to keep these available."}
+          </p>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function LiveMap({
+  me,
+  facilities,
+  zones,
+  route,
+  onSelect,
+}: {
+  me: Coords;
+  facilities: Facility[];
+  zones: LocalZone[];
+  route: RouteResult | null;
+  onSelect: (f: Facility) => void;
+}) {
+  const node = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<any>(null);
+  const overlays = useRef<any[]>([]);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    void loadGoogleMaps()
+      .then((maps: any) => {
+        if (!alive || !node.current) return;
+        mapRef.current ??= new maps.Map(node.current, {
+          center: me,
+          zoom: 14,
+          disableDefaultUI: true,
+          zoomControl: true,
+          clickableIcons: false,
+          gestureHandling: "greedy",
+          styles: [{ featureType: "poi", stylers: [{ visibility: "off" }] }],
+        });
+        const map = mapRef.current;
+
+        overlays.current.forEach((o) => o?.setMap?.(null));
+        overlays.current = [];
+
+        overlays.current.push(
+          new maps.Marker({
+            map,
+            position: me,
+            title: "You are here",
+            icon: { path: maps.SymbolPath.CIRCLE, scale: 8, fillColor: "#2563eb", fillOpacity: 1, strokeColor: "#fff", strokeWeight: 3 },
+          }),
+        );
+
+        zones.forEach((z) => {
+          overlays.current.push(
+            new maps.Circle({
+              map,
+              center: { lat: z.lat, lng: z.lng },
+              radius: z.radius,
+              fillColor: zoneHex[z.level],
+              fillOpacity: 0.16,
+              strokeColor: zoneHex[z.level],
+              strokeOpacity: 0.7,
+              strokeWeight: 1,
+            }),
+          );
+        });
+
+        facilities.forEach((f) => {
+          const marker = new maps.Marker({
+            map,
+            position: { lat: f.lat, lng: f.lng },
+            title: f.name,
+            icon: {
+              path: maps.SymbolPath.CIRCLE,
+              scale: 7,
+              fillColor: f.kind === "hospital" ? "#dc2626" : "#16a34a",
+              fillOpacity: 1,
+              strokeColor: "#fff",
+              strokeWeight: 2,
+            },
+          });
+          marker.addListener("click", () => onSelect(f));
+          overlays.current.push(marker);
+        });
+
+        if (route?.polyline.length) {
+          overlays.current.push(
+            new maps.Polyline({ map, path: route.polyline, strokeColor: "#2563eb", strokeWeight: 5, strokeOpacity: 0.85 }),
+          );
+          const bounds = new maps.LatLngBounds();
+          route.polyline.forEach((p) => bounds.extend(p));
+          map.fitBounds(bounds, 48);
+        }
+      })
+      .catch(() => setFailed(true));
+    return () => {
+      alive = false;
+    };
+  }, [me, facilities, zones, route, onSelect]);
+
+  return (
+    <>
+      <div ref={node} className="absolute inset-0" aria-label="Live area map with hospitals, camps and danger zones" />
+      {failed && (
+        <div className="absolute inset-0 grid place-items-center p-8 text-center">
+          <p className="text-sm text-muted-foreground">Map could not load. Save an offline map when the connection returns.</p>
+        </div>
+      )}
+    </>
+  );
+}
+
+function OfflineMap({
+  me,
+  pack,
+  facilities,
+  zones,
+  route,
+}: {
+  me: Coords;
+  pack: OfflinePack | null;
+  facilities: Facility[];
+  zones: LocalZone[];
+  route: RouteResult | null;
+}) {
+  const [src, setSrc] = useState<string | null>(null);
+  const zoom = 14;
+  const center = pack?.center ?? me;
+
+  useEffect(() => {
+    let url: string | null = null;
+    void loadCachedTile(center, zoom).then((value) => {
+      url = value;
+      setSrc(value);
+    });
+    return () => {
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [center]);
+
+  if (!pack || !src) {
+    return (
+      <div className="absolute inset-0 grid place-items-center p-8 text-center">
+        <p className="text-sm text-muted-foreground">
+          You are offline and no map is saved for this area. Save one while connected to navigate without internet.
+        </p>
+      </div>
+    );
+  }
+
+  const place = (p: Coords) => {
+    const { x, y } = pixelOffset(center, p, zoom);
+    return { left: `calc(50% + ${x}px)`, top: `calc(50% + ${y}px)` };
+  };
+
+  return (
+    <>
+      <img src={src} alt="Saved offline map of your area" className="absolute inset-0 h-full w-full object-cover" />
+      <svg viewBox="-320 -320 640 640" className="absolute inset-0 h-full w-full">
+        {zones.map((z) => {
+          const { x, y } = pixelOffset(center, { lat: z.lat, lng: z.lng }, zoom);
+          const metersPerPx = (156543.03392 * Math.cos((center.lat * Math.PI) / 180)) / 2 ** zoom;
+          return (
+            <circle key={z.id} cx={x} cy={y} r={z.radius / metersPerPx} fill={zoneHex[z.level]} fillOpacity="0.18" stroke={zoneHex[z.level]} strokeWidth="1" />
+          );
+        })}
+        {route?.polyline.length ? (
+          <polyline
+            points={route.polyline.map((p) => {
+              const { x, y } = pixelOffset(center, p, zoom);
+              return `${x},${y}`;
+            }).join(" ")}
+            fill="none"
+            stroke="#2563eb"
+            strokeWidth="4"
+          />
+        ) : null}
+      </svg>
+      {facilities.map((f) => (
+        <span
+          key={f.id}
+          style={place(f)}
+          className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full p-1 ring-2 ring-white ${f.kind === "hospital" ? "bg-danger" : "bg-safe"}`}
+          title={f.name}
+        >
+          {f.kind === "hospital" ? <Hospital className="h-3 w-3 text-white" /> : <Tent className="h-3 w-3 text-white" />}
+        </span>
+      ))}
+      <span style={place(me)} className="absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary ring-2 ring-white" />
+    </>
+  );
+}
