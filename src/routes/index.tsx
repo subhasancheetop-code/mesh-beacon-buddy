@@ -99,12 +99,18 @@ function Home() {
       </div>
 
       <div className="mt-4">
-        <CyclonePredictionMap />
+        {live.isLoading || !live.data ? (
+          <LiveSkeleton label={live.isError ? "Live weather unavailable right now." : "Getting live storm and weather data…"} />
+        ) : (
+          <>
+            <CyclonePredictionMap storm={live.data.storm} weather={live.data.weather} center={point} />
+            <div className="mt-4">
+              <WeatherPanel weather={live.data.weather} />
+            </div>
+          </>
+        )}
       </div>
 
-      <div className="mt-4">
-        <WeatherPanel />
-      </div>
 
 
       <section className="panel mt-4 flex items-center justify-between gap-3 border-danger/40 p-4">
