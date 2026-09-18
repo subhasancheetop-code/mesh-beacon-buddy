@@ -16,6 +16,19 @@ import { Button } from "@/components/ui/button";
 import { CyclonePredictionMap } from "@/components/CyclonePredictionMap";
 import { WeatherPanel } from "@/components/WeatherPanel";
 import { peers, zoneMeta } from "@/lib/mesh-data";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { getLiveWeather, getStormIntel } from "@/lib/weather.functions";
+import { useLocation, FALLBACK_LOCATION } from "@/hooks/use-location";
+
+function LiveSkeleton({ label }: { label: string }) {
+  return (
+    <div className="panel grid h-56 place-items-center p-6 text-center">
+      <p className="text-sm text-muted-foreground">{label}</p>
+    </div>
+  );
+}
+
 
 
 export const Route = createFileRoute("/")({
