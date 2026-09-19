@@ -16,6 +16,7 @@ import {
   initialMessages,
   contacts,
   personalThreads,
+  peers,
   type MeshMessage,
 } from "@/lib/mesh-data";
 
