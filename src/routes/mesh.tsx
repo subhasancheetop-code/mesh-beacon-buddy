@@ -1,10 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { Lock, Send, Siren, Radio, PhoneCall, Users, ArrowLeft, Globe2 } from "lucide-react";
+import { Lock, Send, Siren, Radio, PhoneCall, Users, ArrowLeft, Globe2, MessageSquarePlus, Search } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import {
   initialMessages,
   contacts,
@@ -78,7 +85,32 @@ function ChatsPage() {
 
 function PersonalChats() {
   const [open, setOpen] = useState<string | null>(null);
-  const active = contacts.find((c) => c.id === open);
+  const [chatContacts, setChatContacts] = useState(contacts);
+  const [newThreads, setNewThreads] = useState<Record<string, MeshMessage[]>>({});
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const active = chatContacts.find((c) => c.id === open);
+  const availablePeople = peers.filter(
+    (peer) =>
+      !chatContacts.some((contact) => contact.name === peer.name) &&
+      peer.name.toLowerCase().includes(search.trim().toLowerCase()),
+  );
+
+  const startChat = (peer: (typeof peers)[number]) => {
+    const next = {
+      id: `peer-${peer.id}`,
+      name: peer.name,
+      relation: peer.role,
+      hops: peer.hops,
+      online: true,
+      last: "New encrypted conversation",
+    };
+    setChatContacts((current) => [...current, next]);
+    setNewThreads((current) => ({ ...current, [next.id]: [] }));
+    setOpen(next.id);
+    setPickerOpen(false);
+    setSearch("");
+  };
 
   if (active) {
     return (
@@ -103,7 +135,7 @@ function PersonalChats() {
         </div>
         <Thread
           key={active.id}
-          seed={personalThreads[active.id] ?? []}
+          seed={personalThreads[active.id] ?? newThreads[active.id] ?? []}
           placeholder={`Encrypted message to ${active.name}…`}
         />
       </div>
@@ -111,8 +143,9 @@ function PersonalChats() {
   }
 
   return (
-    <ul className="panel divide-y divide-border/70 p-1">
-      {contacts.map((c) => (
+    <>
+      <ul className="panel divide-y divide-border/70 p-1">
+      {chatContacts.map((c) => (
         <li key={c.id}>
           <button
             onClick={() => setOpen(c.id)}
@@ -144,7 +177,60 @@ function PersonalChats() {
           </button>
         </li>
       ))}
-    </ul>
+      </ul>
+
+      <Button
+        size="icon"
+        aria-label="Start a new chat"
+        title="Start a new chat"
+        onClick={() => setPickerOpen(true)}
+        className="fixed bottom-24 right-5 z-20 h-14 w-14 rounded-full shadow-lg sm:right-[max(1.25rem,calc((100vw-48rem)/2+1.25rem))]"
+      >
+        <MessageSquarePlus className="h-6 w-6" />
+      </Button>
+
+      <Sheet open={pickerOpen} onOpenChange={setPickerOpen}>
+        <SheetContent side="bottom" className="mx-auto max-h-[75vh] max-w-3xl rounded-t-xl">
+          <SheetHeader className="text-left">
+            <SheetTitle>New chat</SheetTitle>
+            <SheetDescription>People currently reachable through your Bluetooth mesh.</SheetDescription>
+          </SheetHeader>
+          <div className="relative mt-4">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search people"
+              className="pl-9"
+              autoFocus
+            />
+          </div>
+          <div className="invisible-scrollbar mt-3 max-h-[48vh] space-y-1 overflow-y-auto pb-4">
+            {availablePeople.map((peer) => (
+              <Button
+                key={peer.id}
+                variant="ghost"
+                onClick={() => startChat(peer)}
+                className="h-auto w-full justify-start gap-3 px-2 py-3 text-left"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/15 font-display font-bold text-primary ring-1 ring-primary/30">
+                  {peer.name[0]}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold">{peer.name}</span>
+                  <span className="label-mono block text-muted-foreground">
+                    {peer.role} · {peer.hops} hop{peer.hops > 1 ? "s" : ""} · {peer.distance} m
+                  </span>
+                </span>
+              </Button>
+            ))}
+            {availablePeople.length === 0 && (
+              <p className="py-8 text-center text-sm text-muted-foreground">No more reachable people found.</p>
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
+    </>
   );
 }
 

@@ -15,6 +15,18 @@ import { useLocation, FALLBACK_LOCATION } from "@/hooks/use-location";
 
 type Coords = { lat: number; lng: number };
 
+const hospitalAvailability = (open: boolean | null) =>
+  open === true
+    ? { label: "Treatment available", color: "#16a34a" }
+    : open === false
+      ? { label: "Currently unavailable", color: "#dc2626" }
+      : { label: "Availability unconfirmed", color: "#eab308" };
+
+const hospitalPinSvg = (color: string) => {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="38" height="46" viewBox="0 0 38 46"><path d="M19 1C9.06 1 1 9.06 1 19c0 13.5 18 26 18 26s18-12.5 18-26C37 9.06 28.94 1 19 1Z" fill="${color}" stroke="white" stroke-width="2"/><path d="M17 10h4v7h7v4h-7v7h-4v-7h-7v-4h7z" fill="white"/></svg>`;
+  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+};
+
 export function AreaMap({ severityHint }: { severityHint?: { windKph: number; rain: number } }) {
   const { coords, denied } = useLocation();
   const me = coords ?? FALLBACK_LOCATION;
@@ -168,6 +180,15 @@ export function AreaMap({ severityHint }: { severityHint?: { windKph: number; ra
               <div>
                 <p className="font-display font-bold">{selected.name}</p>
                 <p className="text-xs text-muted-foreground">{selected.address}</p>
+                {selected.kind === "hospital" && (
+                  <p className="mt-1 flex items-center gap-1.5 text-xs font-medium">
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ backgroundColor: hospitalAvailability(selected.open).color }}
+                    />
+                    {hospitalAvailability(selected.open).label}
+                  </p>
+                )}
                 <p className="mt-1 text-xs">
                   {routing
                     ? "Building route…"
@@ -224,6 +245,11 @@ export function AreaMap({ severityHint }: { severityHint?: { windKph: number; ra
               <p className="truncate text-xs text-muted-foreground">
                 {formatDistance(distanceMeters(me, f))} · {f.address || "Tap to navigate"}
               </p>
+              {f.kind === "hospital" && (
+                <p className="mt-0.5 text-[11px] font-medium" style={{ color: hospitalAvailability(f.open).color }}>
+                  {hospitalAvailability(f.open).label}
+                </p>
+              )}
             </div>
             <Crosshair className="h-4 w-4 text-muted-foreground" />
           </button>
@@ -300,18 +326,26 @@ function LiveMap({
         });
 
         facilities.forEach((f) => {
+          const availability = hospitalAvailability(f.open);
           const marker = new maps.Marker({
             map,
             position: { lat: f.lat, lng: f.lng },
-            title: f.name,
-            icon: {
-              path: maps.SymbolPath.CIRCLE,
-              scale: 7,
-              fillColor: f.kind === "hospital" ? "#dc2626" : "#16a34a",
-              fillOpacity: 1,
-              strokeColor: "#fff",
-              strokeWeight: 2,
-            },
+            title: f.kind === "hospital" ? `${f.name} — ${availability.label}` : f.name,
+            icon:
+              f.kind === "hospital"
+                ? {
+                    url: hospitalPinSvg(availability.color),
+                    scaledSize: new maps.Size(38, 46),
+                    anchor: new maps.Point(19, 45),
+                  }
+                : {
+                    path: maps.SymbolPath.CIRCLE,
+                    scale: 7,
+                    fillColor: "#16a34a",
+                    fillOpacity: 1,
+                    strokeColor: "#fff",
+                    strokeWeight: 2,
+                  },
           });
           marker.addListener("click", () => onSelect(f));
           overlays.current.push(marker);
@@ -411,14 +445,28 @@ function OfflineMap({
         ) : null}
       </svg>
       {facilities.map((f) => (
-        <span
-          key={f.id}
-          style={place(f)}
-          className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full p-1 ring-2 ring-white ${f.kind === "hospital" ? "bg-danger" : "bg-safe"}`}
-          title={f.name}
-        >
-          {f.kind === "hospital" ? <Hospital className="h-3 w-3 text-white" /> : <Tent className="h-3 w-3 text-white" />}
-        </span>
+        f.kind === "hospital" ? (
+          <span
+            key={f.id}
+            style={{ ...place(f), backgroundColor: hospitalAvailability(f.open).color }}
+            className="absolute flex h-8 w-8 -translate-x-1/2 -translate-y-full rotate-45 items-center justify-center rounded-[50%_50%_50%_0] border-2 border-background shadow-sm"
+            title={`${f.name} — ${hospitalAvailability(f.open).label}`}
+          >
+            <span className="relative h-4 w-4 -rotate-45" aria-hidden="true">
+              <span className="absolute left-1/2 top-0 h-full w-1 -translate-x-1/2 rounded-sm bg-background" />
+              <span className="absolute left-0 top-1/2 h-1 w-full -translate-y-1/2 rounded-sm bg-background" />
+            </span>
+          </span>
+        ) : (
+          <span
+            key={f.id}
+            style={place(f)}
+            className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-safe p-1 ring-2 ring-background"
+            title={f.name}
+          >
+            <Tent className="h-3 w-3 text-background" />
+          </span>
+        )
       ))}
       <span style={place(me)} className="absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary ring-2 ring-white" />
     </>
