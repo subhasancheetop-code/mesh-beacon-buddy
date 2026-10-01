@@ -87,8 +87,8 @@ function ChatsPage() {
 
 function PersonalChats() {
   const [open, setOpen] = useState<string | null>(null);
-  const [chatContacts, setChatContacts] = useState(contacts);
-  const [newThreads, setNewThreads] = useState<Record<string, MeshMessage[]>>({});
+  const [chatContacts, setChatContacts] = useChatContacts();
+  const { threads, appendMessage } = useChatThreads();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [search, setSearch] = useState("");
   const active = chatContacts.find((c) => c.id === open);
@@ -99,16 +99,9 @@ function PersonalChats() {
   );
 
   const startChat = (peer: (typeof peers)[number]) => {
-    const next = {
-      id: `peer-${peer.id}`,
-      name: peer.name,
-      relation: peer.role,
-      hops: peer.hops,
-      online: true,
-      last: "New encrypted conversation",
-    };
-    setChatContacts((current) => [...current, next]);
-    setNewThreads((current) => ({ ...current, [next.id]: [] }));
+    const next = peerToContact(peer);
+    // New chats go to the top of the list and are persisted.
+    setChatContacts((current) => [next, ...current]);
     setOpen(next.id);
     setPickerOpen(false);
     setSearch("");
