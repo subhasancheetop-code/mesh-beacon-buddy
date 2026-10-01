@@ -234,29 +234,34 @@ function Thread({
   seed,
   placeholder,
   allowSos = false,
+  onSend,
 }: {
   seed: MeshMessage[];
   placeholder: string;
   allowSos?: boolean;
+  onSend?: (message: MeshMessage) => void;
 }) {
-  const [messages, setMessages] = useState<MeshMessage[]>(seed);
+  const [localMessages, setLocalMessages] = useState<MeshMessage[]>(seed);
   const [draft, setDraft] = useState("");
+  const messages = onSend ? seed : localMessages;
 
   const send = (sos = false) => {
     const body = sos ? "SOS — need immediate assistance at my location." : draft.trim();
     if (!body) return;
-    setMessages((m) => [
-      ...m,
-      {
-        id: crypto.randomUUID(),
-        author: "You",
-        body,
-        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-        self: true,
-        sos,
-        hops: 0,
-      },
-    ]);
+    const message: MeshMessage = {
+      id: crypto.randomUUID(),
+      author: "You",
+      body,
+      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      self: true,
+      sos,
+      hops: 0,
+    };
+    if (onSend) {
+      onSend(message);
+    } else {
+      setLocalMessages((m) => [...m, message]);
+    }
     setDraft("");
   };
 
