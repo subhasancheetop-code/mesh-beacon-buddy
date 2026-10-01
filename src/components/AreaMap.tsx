@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Download, Hospital, Tent, Crosshair, Route as RouteIcon, WifiOff, Trash2, Loader2 } from "lucide-react";
+import { LocateFixed, Download, Hospital, Tent, Crosshair, Route as RouteIcon, WifiOff, Trash2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { loadGoogleMaps } from "@/lib/google-maps";
 import { getNearbyFacilities, getRouteTo, type Facility, type RouteResult } from "@/lib/places.functions";
