@@ -3,6 +3,8 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Siren, MapPin, Users, ShieldCheck, ChevronRight, Lock } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { IncidentMap } from "@/components/IncidentMap";
+import { CommunityReports } from "@/components/CommunityReports";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { peers, helpTypes, zoneMeta } from "@/lib/mesh-data";
@@ -97,6 +99,11 @@ function SosPage() {
           28.6139° N, 77.2090° E · accuracy 4 m · attached to alert
         </div>
       </section>
+
+      <IncidentMap />
+      <div className="mt-4">
+        <CommunityReports place="Your area" />
+      </div>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
         <Stat icon={Users} value="6" label="peers in range" tone="text-accent" />

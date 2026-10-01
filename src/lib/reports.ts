@@ -23,6 +23,8 @@ export type CommunityReport = {
   photo?: string | null;
   createdAt: number;
   helpers: number;
+  lat?: number;
+  lng?: number;
 };
 
 const KEY = "raven.community-reports";

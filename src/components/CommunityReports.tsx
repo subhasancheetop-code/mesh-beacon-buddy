@@ -22,6 +22,13 @@ export function CommunityReports({ place }: { place: string }) {
   const [where, setWhere] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const coordsRef = useRef<{ lat?: number; lng?: number }>({});
+  useEffect(() => {
+    navigator.geolocation?.getCurrentPosition(
+      (p) => (coordsRef.current = { lat: p.coords.latitude, lng: p.coords.longitude }),
+      () => undefined,
+    );
+  }, []);
 
   useEffect(() => setReports(loadReports()), []);
 
@@ -54,8 +61,10 @@ export function CommunityReports({ place }: { place: string }) {
       photo,
       createdAt: Date.now(),
       helpers: 0,
+      ...coordsRef.current,
     };
     persist([report, ...reports]);
+    window.dispatchEvent(new Event("raven:reports"));
     setDescription("");
     setWhere("");
     setPhoto(null);
