@@ -369,12 +369,42 @@ function LiveMap({
   return (
     <>
       <div ref={node} className="absolute inset-0" aria-label="Live area map with hospitals, camps and danger zones" />
+      <LocateButton onClick={() => locateMe(mapRef.current, me)} />
       {failed && (
         <div className="absolute inset-0 grid place-items-center p-8 text-center">
           <p className="text-sm text-muted-foreground">Map could not load. Save an offline map when the connection returns.</p>
         </div>
       )}
     </>
+  );
+}
+
+export function locateMe(map: any, fallback: { lat: number; lng: number }) {
+  if (!map) return;
+  const go = (p: { lat: number; lng: number }) => {
+    map.panTo(p);
+    map.setZoom(16);
+  };
+  if (typeof navigator !== "undefined" && navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(
+      (pos) => go({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      () => go(fallback),
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 10_000 },
+    );
+  } else go(fallback);
+}
+
+export function LocateButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label="Go to my current location"
+      title="My location"
+      className="absolute bottom-24 right-3 z-10 grid h-11 w-11 place-items-center rounded-full border border-border bg-card text-primary shadow-lg transition hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <LocateFixed className="h-5 w-5" />
+    </button>
   );
 }
 
