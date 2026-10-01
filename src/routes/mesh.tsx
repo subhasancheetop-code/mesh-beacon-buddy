@@ -130,8 +130,9 @@ function PersonalChats() {
         </div>
         <Thread
           key={active.id}
-          seed={personalThreads[active.id] ?? newThreads[active.id] ?? []}
+          seed={[...(personalThreads[active.id] ?? []), ...(threads[active.id] ?? [])]}
           placeholder={`Encrypted message to ${active.name}…`}
+          onSend={(message) => appendMessage(active.id, message)}
         />
       </div>
     );
