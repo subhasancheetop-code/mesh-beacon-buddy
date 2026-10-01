@@ -19,6 +19,7 @@ import {
   peers,
   type MeshMessage,
 } from "@/lib/mesh-data";
+import { peerToContact, useChatContacts, useChatThreads } from "@/lib/chat-store";
 
 export const Route = createFileRoute("/mesh")({
   head: () => ({
