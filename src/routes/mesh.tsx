@@ -19,6 +19,7 @@ import {
   peers,
   type MeshMessage,
 } from "@/lib/mesh-data";
+import { peerToContact, useChatContacts, useChatThreads } from "@/lib/chat-store";
 
 export const Route = createFileRoute("/mesh")({
   head: () => ({
@@ -86,8 +87,8 @@ function ChatsPage() {
 
 function PersonalChats() {
   const [open, setOpen] = useState<string | null>(null);
-  const [chatContacts, setChatContacts] = useState(contacts);
-  const [newThreads, setNewThreads] = useState<Record<string, MeshMessage[]>>({});
+  const [chatContacts, setChatContacts] = useChatContacts();
+  const { threads, appendMessage } = useChatThreads();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [search, setSearch] = useState("");
   const active = chatContacts.find((c) => c.id === open);
@@ -98,16 +99,9 @@ function PersonalChats() {
   );
 
   const startChat = (peer: (typeof peers)[number]) => {
-    const next = {
-      id: `peer-${peer.id}`,
-      name: peer.name,
-      relation: peer.role,
-      hops: peer.hops,
-      online: true,
-      last: "New encrypted conversation",
-    };
-    setChatContacts((current) => [...current, next]);
-    setNewThreads((current) => ({ ...current, [next.id]: [] }));
+    const next = peerToContact(peer);
+    // New chats go to the top of the list and are persisted.
+    setChatContacts((current) => [next, ...current]);
     setOpen(next.id);
     setPickerOpen(false);
     setSearch("");
@@ -136,8 +130,9 @@ function PersonalChats() {
         </div>
         <Thread
           key={active.id}
-          seed={personalThreads[active.id] ?? newThreads[active.id] ?? []}
+          seed={[...(personalThreads[active.id] ?? []), ...(threads[active.id] ?? [])]}
           placeholder={`Encrypted message to ${active.name}…`}
+          onSend={(message) => appendMessage(active.id, message)}
         />
       </div>
     );
@@ -239,29 +234,34 @@ function Thread({
   seed,
   placeholder,
   allowSos = false,
+  onSend,
 }: {
   seed: MeshMessage[];
   placeholder: string;
   allowSos?: boolean;
+  onSend?: (message: MeshMessage) => void;
 }) {
-  const [messages, setMessages] = useState<MeshMessage[]>(seed);
+  const [localMessages, setLocalMessages] = useState<MeshMessage[]>(seed);
   const [draft, setDraft] = useState("");
+  const messages = onSend ? seed : localMessages;
 
   const send = (sos = false) => {
     const body = sos ? "SOS — need immediate assistance at my location." : draft.trim();
     if (!body) return;
-    setMessages((m) => [
-      ...m,
-      {
-        id: crypto.randomUUID(),
-        author: "You",
-        body,
-        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-        self: true,
-        sos,
-        hops: 0,
-      },
-    ]);
+    const message: MeshMessage = {
+      id: crypto.randomUUID(),
+      author: "You",
+      body,
+      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      self: true,
+      sos,
+      hops: 0,
+    };
+    if (onSend) {
+      onSend(message);
+    } else {
+      setLocalMessages((m) => [...m, message]);
+    }
     setDraft("");
   };
 
