@@ -75,7 +75,7 @@ export function pendingReports(): CommunityReport[] {
   return readOutbox()
     .filter((i) => i.table === "community_reports")
     .map((i) => {
-      const r = i.row as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+      const r = i.row as any; // eslint-disable-line @typescript-eslint/no-explicit-any
       return {
         id: r.id,
         category: r.category,

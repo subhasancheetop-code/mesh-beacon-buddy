@@ -23,8 +23,8 @@ export type CommunityReport = {
   photo?: string | null;
   createdAt: number;
   helpers: number;
-  lat?: number;
-  lng?: number;
+  lat?: number | undefined;
+  lng?: number | undefined;
   pending?: boolean;
 };
 
