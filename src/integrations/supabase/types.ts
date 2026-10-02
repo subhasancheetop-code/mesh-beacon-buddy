@@ -14,7 +14,96 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      chat_backups: {
+        Row: {
+          created_at: string
+          device_id: string
+          id: string
+          payload: Json
+        }
+        Insert: {
+          created_at?: string
+          device_id: string
+          id: string
+          payload: Json
+        }
+        Update: {
+          created_at?: string
+          device_id?: string
+          id?: string
+          payload?: Json
+        }
+        Relationships: []
+      }
+      community_reports: {
+        Row: {
+          category: string
+          created_at: string
+          description: string
+          device_id: string
+          helpers: number
+          id: string
+          lat: number | null
+          lng: number | null
+          photo: string | null
+          place: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          description: string
+          device_id: string
+          helpers?: number
+          id: string
+          lat?: number | null
+          lng?: number | null
+          photo?: string | null
+          place?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string
+          device_id?: string
+          helpers?: number
+          id?: string
+          lat?: number | null
+          lng?: number | null
+          photo?: string | null
+          place?: string
+        }
+        Relationships: []
+      }
+      sos_alerts: {
+        Row: {
+          created_at: string
+          device_id: string
+          id: string
+          lat: number | null
+          lng: number | null
+          message: string | null
+          needs: string[]
+        }
+        Insert: {
+          created_at?: string
+          device_id: string
+          id: string
+          lat?: number | null
+          lng?: number | null
+          message?: string | null
+          needs?: string[]
+        }
+        Update: {
+          created_at?: string
+          device_id?: string
+          id?: string
+          lat?: number | null
+          lng?: number | null
+          message?: string | null
+          needs?: string[]
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
