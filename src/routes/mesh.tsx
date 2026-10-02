@@ -1,3 +1,4 @@
+import { SyncButton } from "@/components/SyncButton";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Lock, Send, Siren, Radio, PhoneCall, Users, ArrowLeft, Globe2, MessageSquarePlus, Search } from "lucide-react";
@@ -45,6 +46,7 @@ export const Route = createFileRoute("/mesh")({
 function ChatsPage() {
   return (
     <AppShell>
+      <SyncButton />
       <div className="panel flex items-center justify-between p-4">
         <div>
           <h1 className="text-lg font-bold">Chats</h1>

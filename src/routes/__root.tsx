@@ -1,3 +1,4 @@
+import { useAutoSync } from "@/lib/sync";
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -132,6 +133,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  useAutoSync();
 
   return (
     <QueryClientProvider client={queryClient}>
