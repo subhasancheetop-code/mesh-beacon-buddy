@@ -6,13 +6,13 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import {
-  loadReports,
-  saveReports,
   reportCategories,
   timeAgo,
   type CommunityReport,
   type ReportCategory,
 } from "@/lib/reports";
+import { enqueue, fetchCloudReports, pendingReports } from "@/lib/sync";
+import { supabase } from "@/integrations/supabase/client";
 
 export function CommunityReports({ place }: { place: string }) {
   const [reports, setReports] = useState<CommunityReport[]>([]);
@@ -30,12 +30,27 @@ export function CommunityReports({ place }: { place: string }) {
     );
   }, []);
 
-  useEffect(() => setReports(loadReports()), []);
+  useEffect(() => {
+    let alive = true;
+    const sync = async () => {
+      const cloud = await fetchCloudReports();
+      const pending = pendingReports();
+      if (alive) setReports([...pending, ...cloud.filter((c) => !pending.some((p) => p.id === c.id))]);
+    };
+    void sync();
+    window.addEventListener("raven:reports", sync);
+    const channel = supabase
+      .channel("community-reports")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "community_reports" }, () => void sync())
+      .subscribe();
+    return () => {
+      alive = false;
+      window.removeEventListener("raven:reports", sync);
+      void supabase.removeChannel(channel);
+    };
+  }, []);
 
-  const persist = (next: CommunityReport[]) => {
-    setReports(next);
-    saveReports(next);
-  };
+  const persist = (next: CommunityReport[]) => setReports(next);
 
   const pickPhoto = (file: File | undefined) => {
     if (!file) return;
@@ -63,7 +78,17 @@ export function CommunityReports({ place }: { place: string }) {
       helpers: 0,
       ...coordsRef.current,
     };
-    persist([report, ...reports]);
+    persist([{ ...report, pending: true }, ...reports]);
+    enqueue("community_reports", {
+      id: report.id,
+      category: report.category,
+      description: report.description,
+      place: report.place,
+      photo: report.photo ?? null,
+      lat: report.lat ?? null,
+      lng: report.lng ?? null,
+      created_at: new Date(report.createdAt).toISOString(),
+    });
     window.dispatchEvent(new Event("raven:reports"));
     setDescription("");
     setWhere("");
@@ -160,7 +185,10 @@ export function CommunityReports({ place }: { place: string }) {
               <Badge variant="outline" className="label-mono border-warning/40 text-warning">
                 {r.category}
               </Badge>
-              <span className="label-mono text-muted-foreground">{timeAgo(r.createdAt)}</span>
+              <span className="label-mono text-muted-foreground">
+                {r.pending ? "waiting to sync · " : ""}
+                {timeAgo(r.createdAt)}
+              </span>
             </div>
             {r.photo && (
               <img src={r.photo} alt="" className="mt-2 h-36 w-full rounded-md object-cover" />

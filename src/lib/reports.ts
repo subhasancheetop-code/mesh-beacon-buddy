@@ -25,48 +25,16 @@ export type CommunityReport = {
   helpers: number;
   lat?: number;
   lng?: number;
+  pending?: boolean;
 };
 
-const KEY = "raven.community-reports";
-
-const seed: CommunityReport[] = [
-  {
-    id: "r-seed-1",
-    category: "Unsafe water",
-    description: "Tap water in Block C is muddy and smells of sewage. Families are drinking it.",
-    place: "Block C, Sector 6",
-    photo: null,
-    createdAt: Date.now() - 1000 * 60 * 42,
-    helpers: 3,
-  },
-  {
-    id: "r-seed-2",
-    category: "Medicine needed",
-    description: "Insulin needed for two elderly residents at the school shelter.",
-    place: "School Refuge, Sector 11",
-    photo: null,
-    createdAt: Date.now() - 1000 * 60 * 95,
-    helpers: 1,
-  },
-];
-
+/** Reports waiting on this phone (offline store) — cloud reports are fetched separately. */
 export function loadReports(): CommunityReport[] {
-  if (typeof window === "undefined") return seed;
-  try {
-    const raw = window.localStorage.getItem(KEY);
-    if (!raw) return seed;
-    return JSON.parse(raw) as CommunityReport[];
-  } catch {
-    return seed;
-  }
+  return [];
 }
 
-export function saveReports(reports: CommunityReport[]) {
-  try {
-    window.localStorage.setItem(KEY, JSON.stringify(reports));
-  } catch {
-    /* storage unavailable */
-  }
+export function saveReports(_reports: CommunityReport[]) {
+  /* reports now live in the cloud; offline copies sit in the sync outbox */
 }
 
 export function timeAgo(ts: number): string {

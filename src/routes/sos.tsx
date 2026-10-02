@@ -5,6 +5,8 @@ import { Siren, MapPin, Users, ShieldCheck, ChevronRight, Lock } from "lucide-re
 import { AppShell } from "@/components/AppShell";
 import { IncidentMap } from "@/components/IncidentMap";
 import { CommunityReports } from "@/components/CommunityReports";
+import { SyncButton } from "@/components/SyncButton";
+import { enqueue } from "@/lib/sync";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { peers, helpTypes, zoneMeta } from "@/lib/mesh-data";
@@ -44,6 +46,13 @@ function SosPage() {
       return;
     }
     setArmed(false);
+    const send = (lat: number | null, lng: number | null) =>
+      enqueue("sos_alerts", { id: crypto.randomUUID(), needs: selected, lat, lng, created_at: new Date().toISOString() });
+    navigator.geolocation?.getCurrentPosition(
+      (p) => send(p.coords.latitude, p.coords.longitude),
+      () => send(null, null),
+      { timeout: 8000 },
+    );
     toast.success("SOS broadcast to 6 devices within 250 m", {
       description: `Location + needs (${selected.join(", ") || "unspecified"}) sent, end-to-end encrypted.`,
     });
@@ -100,6 +109,7 @@ function SosPage() {
         </div>
       </section>
 
+      <SyncButton />
       <IncidentMap />
       <div className="mt-4">
         <CommunityReports place="Your area" />
