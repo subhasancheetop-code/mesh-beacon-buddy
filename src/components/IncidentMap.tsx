@@ -6,7 +6,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { loadGoogleMaps } from "@/lib/google-maps";
 import { useLocation, FALLBACK_LOCATION } from "@/hooks/use-location";
-import { loadReports, timeAgo, type CommunityReport } from "@/lib/reports";
+import { timeAgo, type CommunityReport } from "@/lib/reports";
+import { fetchCloudReports, fetchSosAlerts, pendingReports } from "@/lib/sync";
+import { supabase } from "@/integrations/supabase/client";
 import { LocateButton, locateMe } from "@/components/AreaMap";
 
 type Feedback = {
@@ -58,17 +60,34 @@ export function IncidentMap() {
   const overlays = useRef<any[]>([]);
   const [failed, setFailed] = useState(false);
   const [reports, setReports] = useState<CommunityReport[]>([]);
+  const [sos, setSos] = useState<{ id: string; name: string; need: string; lat: number; lng: number; at: number }[]>([]);
   const [feedback, setFeedback] = useState<Feedback[]>([]);
   const [picking, setPicking] = useState<string | null>(null);
   const pickingRef = useRef<string | null>(null);
   pickingRef.current = picking;
 
   useEffect(() => {
-    const sync = () => setReports(loadReports());
-    sync();
+    const sync = async () => {
+      const [cloud, alerts] = await Promise.all([fetchCloudReports(), fetchSosAlerts()]);
+      setReports([...pendingReports(), ...cloud]);
+      setSos(
+        alerts
+          .filter((a) => a.lat != null && a.lng != null)
+          .map((a) => ({ id: a.id, name: "Mesh user", need: a.needs.join(", ") || "Help", lat: a.lat!, lng: a.lng!, at: new Date(a.created_at).getTime() })),
+      );
+    };
+    void sync();
     setFeedback(loadFeedback());
     window.addEventListener("raven:reports", sync);
-    return () => window.removeEventListener("raven:reports", sync);
+    const channel = supabase
+      .channel("incident-map")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "sos_alerts" }, () => void sync())
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "community_reports" }, () => void sync())
+      .subscribe();
+    return () => {
+      window.removeEventListener("raven:reports", sync);
+      void supabase.removeChannel(channel);
+    };
   }, []);
 
   const addFeedback = useCallback((lat: number, lng: number) => {
@@ -117,7 +136,7 @@ export function IncidentMap() {
           overlays.current.push(m);
         };
         pin(me, "#2563eb", "", "<b>You are here</b>", 8);
-        sosAround(me).forEach((s) => {
+        [...sos, ...sosAround(me)].forEach((s) => {
           overlays.current.push(
             new maps.Circle({ map, center: s, radius: 60, fillColor: "#dc2626", fillOpacity: 0.15, strokeColor: "#dc2626", strokeWeight: 1 }),
           );
@@ -135,7 +154,7 @@ export function IncidentMap() {
     return () => {
       alive = false;
     };
-  }, [me.lat, me.lng, reports, feedback, addFeedback]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [me.lat, me.lng, reports, sos, feedback, addFeedback]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <section className="panel mt-4 overflow-hidden">
