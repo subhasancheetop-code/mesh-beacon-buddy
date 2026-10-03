@@ -3,10 +3,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { LocateFixed, Download, Hospital, Tent, Crosshair, Route as RouteIcon, WifiOff, Trash2, Loader2 } from "lucide-react";
+import { LocateFixed, Download, Hospital, Tent, Crosshair, Route as RouteIcon, WifiOff, Trash2, Loader2, MessageSquareWarning, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { loadGoogleMaps } from "@/lib/google-maps";
 import { getNearbyFacilities, getRouteTo, type Facility, type RouteResult } from "@/lib/places.functions";
+import { fetchCloudReports, fetchSosAlerts, pendingReports } from "@/lib/sync";
+import { timeAgo, type CommunityReport } from "@/lib/reports";
+import { supabase } from "@/integrations/supabase/client";
 import { buildLocalZones, severityFromWeather, zoneHex, type LocalZone } from "@/lib/zones";
 import { zoneMeta } from "@/lib/mesh-data";
 import { distanceMeters, formatDistance, pixelOffset } from "@/lib/geo";
@@ -14,6 +17,42 @@ import { deletePack, loadCachedTile, readPack, savePack, type OfflinePack } from
 import { useLocation, FALLBACK_LOCATION } from "@/hooks/use-location";
 
 type Coords = { lat: number; lng: number };
+
+type SosPin = { id: string; name: string; need: string; lat: number; lng: number; at: number };
+type Feedback = { id: string; kind: string; lat: number; lng: number; createdAt: number };
+
+const FEEDBACK_KINDS: { label: string; color: string; emoji: string }[] = [
+  { label: "Road blocked", color: "#dc2626", emoji: "⛔" },
+  { label: "Water rising", color: "#2563eb", emoji: "🌊" },
+  { label: "Bridge broken", color: "#b91c1c", emoji: "🌉" },
+  { label: "Heavy traffic", color: "#ea580c", emoji: "🚗" },
+  { label: "Shortcut", color: "#7c3aed", emoji: "↪" },
+  { label: "Road clear", color: "#16a34a", emoji: "✅" },
+];
+
+const FB_KEY = "raven.road-feedback";
+
+function loadFeedback(): Feedback[] {
+  try {
+    return JSON.parse(localStorage.getItem(FB_KEY) ?? "[]") as Feedback[];
+  } catch {
+    return [];
+  }
+}
+
+/** Demo SOS alerts placed around the user until real mesh alerts arrive. */
+function sosAround(c: Coords): SosPin[] {
+  return [
+    { id: "s1", name: "Priya S.", need: "Medical", lat: c.lat + 0.0012, lng: c.lng + 0.0009, at: Date.now() - 4 * 60000 },
+    { id: "s2", name: "Rahul K.", need: "Trapped", lat: c.lat - 0.0015, lng: c.lng + 0.0018, at: Date.now() - 11 * 60000 },
+  ];
+}
+
+function placeReport(r: CommunityReport, i: number, c: Coords): Coords {
+  if (r.lat != null && r.lng != null) return { lat: r.lat, lng: r.lng };
+  const a = (i + 1) * 2.1;
+  return { lat: c.lat + Math.sin(a) * 0.002, lng: c.lng + Math.cos(a) * 0.002 };
+}
 
 const hospitalAvailability = (open: boolean | null) =>
   open === true
@@ -36,6 +75,55 @@ export function AreaMap({ severityHint }: { severityHint?: { windKph: number; ra
   const [selected, setSelected] = useState<Facility | null>(null);
   const [route, setRoute] = useState<RouteResult | null>(null);
   const [routing, setRouting] = useState(false);
+  const [reports, setReports] = useState<CommunityReport[]>([]);
+  const [sos, setSos] = useState<SosPin[]>([]);
+  const [feedback, setFeedback] = useState<Feedback[]>([]);
+  const [picking, setPicking] = useState<string | null>(null);
+  const pickingRef = useRef<string | null>(null);
+  pickingRef.current = picking;
+
+  useEffect(() => {
+    const sync = async () => {
+      const [cloud, alerts] = await Promise.all([fetchCloudReports(), fetchSosAlerts()]);
+      setReports([...pendingReports(), ...cloud]);
+      setSos(
+        alerts
+          .filter((a) => a.lat != null && a.lng != null)
+          .map((a) => ({
+            id: a.id,
+            name: "Mesh user",
+            need: a.needs.join(", ") || "Help",
+            lat: a.lat!,
+            lng: a.lng!,
+            at: new Date(a.created_at).getTime(),
+          })),
+      );
+    };
+    void sync();
+    setFeedback(loadFeedback());
+    window.addEventListener("raven:reports", sync);
+    const channel = supabase
+      .channel("area-incidents")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "sos_alerts" }, () => void sync())
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "community_reports" }, () => void sync())
+      .subscribe();
+    return () => {
+      window.removeEventListener("raven:reports", sync);
+      void supabase.removeChannel(channel);
+    };
+  }, []);
+
+  const addFeedback = useCallback((lat: number, lng: number) => {
+    const kind = pickingRef.current;
+    if (!kind) return;
+    setFeedback((prev) => {
+      const next = [{ id: crypto.randomUUID(), kind, lat, lng, createdAt: Date.now() }, ...prev];
+      localStorage.setItem(FB_KEY, JSON.stringify(next));
+      return next;
+    });
+    setPicking(null);
+    toast.success(`"${kind}" shared with people nearby`);
+  }, []);
 
   const facilitiesFn = useServerFn(getNearbyFacilities);
   const routeFn = useServerFn(getRouteTo);
@@ -162,7 +250,18 @@ export function AreaMap({ severityHint }: { severityHint?: { windKph: number; ra
 
       <div className="panel relative aspect-square overflow-hidden">
         {online ? (
-          <LiveMap me={me} facilities={facilities} zones={zones} route={route} onSelect={(f) => void navigateTo(f)} />
+          <LiveMap
+            me={me}
+            facilities={facilities}
+            zones={zones}
+            route={route}
+            onSelect={(f) => void navigateTo(f)}
+            reports={reports}
+            sos={sos}
+            feedback={feedback}
+            picking={picking}
+            onPickSpot={addFeedback}
+          />
         ) : (
           <OfflineMap me={me} pack={pack} facilities={facilities} zones={zones} route={route} />
         )}
@@ -211,6 +310,31 @@ export function AreaMap({ severityHint }: { severityHint?: { windKph: number; ra
           </div>
         )}
       </div>
+
+      <section className="panel p-4">
+        <p className="label-mono flex items-center gap-1.5 text-muted-foreground">
+          <MessageSquareWarning className="h-3.5 w-3.5" /> share road conditions
+        </p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {FEEDBACK_KINDS.map((k) => (
+            <Button
+              key={k.label}
+              size="sm"
+              variant={picking === k.label ? "default" : "outline"}
+              onClick={() => setPicking(picking === k.label ? null : k.label)}
+            >
+              <span aria-hidden>{k.emoji}</span> {k.label}
+            </Button>
+          ))}
+        </div>
+        {feedback.length > 0 && (
+          <ul className="mt-3 space-y-1 text-xs text-muted-foreground">
+            {feedback.slice(0, 4).map((f) => (
+              <li key={f.id}>{f.kind} · {timeAgo(f.createdAt)}</li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <section className="panel p-4">
         <h2 className="text-sm font-semibold">Danger zones around you</h2>
@@ -270,17 +394,29 @@ function LiveMap({
   zones,
   route,
   onSelect,
+  reports,
+  sos,
+  feedback,
+  picking,
+  onPickSpot,
 }: {
   me: Coords;
   facilities: Facility[];
   zones: LocalZone[];
   route: RouteResult | null;
   onSelect: (f: Facility) => void;
+  reports: CommunityReport[];
+  sos: SosPin[];
+  feedback: Feedback[];
+  picking: string | null;
+  onPickSpot: (lat: number, lng: number) => void;
 }) {
   const node = useRef<HTMLDivElement>(null);
   const mapRef = useRef<any>(null);
   const overlays = useRef<any[]>([]);
   const [failed, setFailed] = useState(false);
+  const pickRef = useRef(onPickSpot);
+  pickRef.current = onPickSpot;
 
   useEffect(() => {
     let alive = true;

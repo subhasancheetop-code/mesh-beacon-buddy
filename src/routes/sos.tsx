@@ -5,7 +5,6 @@ import { Siren, MapPin, Users, ShieldCheck, ChevronRight, Lock, Mic } from "luci
 import { getAddress } from "@/lib/address.functions";
 import { loadMedicalProfile, ageFromDob } from "@/lib/medical-profile";
 import { AppShell } from "@/components/AppShell";
-import { IncidentMap } from "@/components/IncidentMap";
 import { CommunityReports } from "@/components/CommunityReports";
 import { SyncButton } from "@/components/SyncButton";
 import { enqueue } from "@/lib/sync";
@@ -275,7 +274,6 @@ function SosPage() {
       </section>
 
       <SyncButton />
-      <IncidentMap />
       <div className="mt-4">
         <CommunityReports place="Your area" />
       </div>
