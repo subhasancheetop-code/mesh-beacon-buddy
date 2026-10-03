@@ -394,17 +394,29 @@ function LiveMap({
   zones,
   route,
   onSelect,
+  reports,
+  sos,
+  feedback,
+  picking,
+  onPickSpot,
 }: {
   me: Coords;
   facilities: Facility[];
   zones: LocalZone[];
   route: RouteResult | null;
   onSelect: (f: Facility) => void;
+  reports: CommunityReport[];
+  sos: SosPin[];
+  feedback: Feedback[];
+  picking: string | null;
+  onPickSpot: (lat: number, lng: number) => void;
 }) {
   const node = useRef<HTMLDivElement>(null);
   const mapRef = useRef<any>(null);
   const overlays = useRef<any[]>([]);
   const [failed, setFailed] = useState(false);
+  const pickRef = useRef(onPickSpot);
+  pickRef.current = onPickSpot;
 
   useEffect(() => {
     let alive = true;
