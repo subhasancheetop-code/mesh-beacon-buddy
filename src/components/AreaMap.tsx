@@ -75,6 +75,55 @@ export function AreaMap({ severityHint }: { severityHint?: { windKph: number; ra
   const [selected, setSelected] = useState<Facility | null>(null);
   const [route, setRoute] = useState<RouteResult | null>(null);
   const [routing, setRouting] = useState(false);
+  const [reports, setReports] = useState<CommunityReport[]>([]);
+  const [sos, setSos] = useState<SosPin[]>([]);
+  const [feedback, setFeedback] = useState<Feedback[]>([]);
+  const [picking, setPicking] = useState<string | null>(null);
+  const pickingRef = useRef<string | null>(null);
+  pickingRef.current = picking;
+
+  useEffect(() => {
+    const sync = async () => {
+      const [cloud, alerts] = await Promise.all([fetchCloudReports(), fetchSosAlerts()]);
+      setReports([...pendingReports(), ...cloud]);
+      setSos(
+        alerts
+          .filter((a) => a.lat != null && a.lng != null)
+          .map((a) => ({
+            id: a.id,
+            name: "Mesh user",
+            need: a.needs.join(", ") || "Help",
+            lat: a.lat!,
+            lng: a.lng!,
+            at: new Date(a.created_at).getTime(),
+          })),
+      );
+    };
+    void sync();
+    setFeedback(loadFeedback());
+    window.addEventListener("raven:reports", sync);
+    const channel = supabase
+      .channel("area-incidents")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "sos_alerts" }, () => void sync())
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "community_reports" }, () => void sync())
+      .subscribe();
+    return () => {
+      window.removeEventListener("raven:reports", sync);
+      void supabase.removeChannel(channel);
+    };
+  }, []);
+
+  const addFeedback = useCallback((lat: number, lng: number) => {
+    const kind = pickingRef.current;
+    if (!kind) return;
+    setFeedback((prev) => {
+      const next = [{ id: crypto.randomUUID(), kind, lat, lng, createdAt: Date.now() }, ...prev];
+      localStorage.setItem(FB_KEY, JSON.stringify(next));
+      return next;
+    });
+    setPicking(null);
+    toast.success(`"${kind}" shared with people nearby`);
+  }, []);
 
   const facilitiesFn = useServerFn(getNearbyFacilities);
   const routeFn = useServerFn(getRouteTo);
