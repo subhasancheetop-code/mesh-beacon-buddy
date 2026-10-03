@@ -1,0 +1,1 @@
+ALTER TABLE public.sos_alerts ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'text', ADD COLUMN IF NOT EXISTS audio text, ADD COLUMN IF NOT EXISTS details jsonb;

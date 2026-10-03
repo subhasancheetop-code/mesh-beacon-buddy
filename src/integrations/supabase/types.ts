@@ -76,27 +76,36 @@ export type Database = {
       }
       sos_alerts: {
         Row: {
+          audio: string | null
           created_at: string
+          details: Json | null
           device_id: string
           id: string
+          kind: string
           lat: number | null
           lng: number | null
           message: string | null
           needs: string[]
         }
         Insert: {
+          audio?: string | null
           created_at?: string
+          details?: Json | null
           device_id: string
           id: string
+          kind?: string
           lat?: number | null
           lng?: number | null
           message?: string | null
           needs?: string[]
         }
         Update: {
+          audio?: string | null
           created_at?: string
+          details?: Json | null
           device_id?: string
           id?: string
+          kind?: string
           lat?: number | null
           lng?: number | null
           message?: string | null
