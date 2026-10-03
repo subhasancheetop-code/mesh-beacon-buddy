@@ -250,7 +250,18 @@ export function AreaMap({ severityHint }: { severityHint?: { windKph: number; ra
 
       <div className="panel relative aspect-square overflow-hidden">
         {online ? (
-          <LiveMap me={me} facilities={facilities} zones={zones} route={route} onSelect={(f) => void navigateTo(f)} />
+          <LiveMap
+            me={me}
+            facilities={facilities}
+            zones={zones}
+            route={route}
+            onSelect={(f) => void navigateTo(f)}
+            reports={reports}
+            sos={sos}
+            feedback={feedback}
+            picking={picking}
+            onPickSpot={addFeedback}
+          />
         ) : (
           <OfflineMap me={me} pack={pack} facilities={facilities} zones={zones} route={route} />
         )}
@@ -299,6 +310,31 @@ export function AreaMap({ severityHint }: { severityHint?: { windKph: number; ra
           </div>
         )}
       </div>
+
+      <section className="panel p-4">
+        <p className="label-mono flex items-center gap-1.5 text-muted-foreground">
+          <MessageSquareWarning className="h-3.5 w-3.5" /> share road conditions
+        </p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {FEEDBACK_KINDS.map((k) => (
+            <Button
+              key={k.label}
+              size="sm"
+              variant={picking === k.label ? "default" : "outline"}
+              onClick={() => setPicking(picking === k.label ? null : k.label)}
+            >
+              <span aria-hidden>{k.emoji}</span> {k.label}
+            </Button>
+          ))}
+        </div>
+        {feedback.length > 0 && (
+          <ul className="mt-3 space-y-1 text-xs text-muted-foreground">
+            {feedback.slice(0, 4).map((f) => (
+              <li key={f.id}>{f.kind} · {timeAgo(f.createdAt)}</li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <section className="panel p-4">
         <h2 className="text-sm font-semibold">Danger zones around you</h2>
