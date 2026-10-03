@@ -1,7 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { Siren, MapPin, Users, ShieldCheck, ChevronRight, Lock } from "lucide-react";
+import { Siren, MapPin, Users, ShieldCheck, ChevronRight, Lock, Mic } from "lucide-react";
+import { getAddress } from "@/lib/address.functions";
+import { loadMedicalProfile, ageFromDob } from "@/lib/medical-profile";
 import { AppShell } from "@/components/AppShell";
 import { IncidentMap } from "@/components/IncidentMap";
 import { CommunityReports } from "@/components/CommunityReports";
@@ -241,8 +243,32 @@ function SosPage() {
 
         <div className="relative mt-5 flex items-center justify-center gap-2 text-xs text-muted-foreground">
           <MapPin className="h-3.5 w-3.5 text-accent" />
-          28.6139° N, 77.2090° E · accuracy 4 m · attached to alert
+          Location, address, IP, medical info and battery are attached to every alert
         </div>
+
+        {last && (
+          <div className="relative mt-4 rounded-lg border border-border bg-secondary/40 p-3 text-left text-xs">
+            <p className="label-mono text-muted-foreground">
+              last {last.kind === "voice" ? "voice" : "text"} alert sent
+            </p>
+            <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+              <dt className="text-muted-foreground">Location</dt>
+              <dd>{last.lat != null && last.lng != null ? `${last.lat.toFixed(5)}, ${last.lng.toFixed(5)}` : "Unavailable"}</dd>
+              <dt className="text-muted-foreground">Address</dt>
+              <dd>{last.address ?? "Unavailable"}</dd>
+              <dt className="text-muted-foreground">IP address</dt>
+              <dd>{last.ip ?? "Unavailable (offline)"}</dd>
+              <dt className="text-muted-foreground">Battery</dt>
+              <dd>{last.battery != null ? `${last.battery}%${last.charging ? " (charging)" : ""}` : "Not supported on this device"}</dd>
+              <dt className="text-muted-foreground">Medical</dt>
+              <dd>
+                {Object.keys(last.medical).length
+                  ? [last.medical["fullName"], last.medical["bloodGroup"] && `Blood ${last.medical["bloodGroup"]}`, last.medical["allergies"] && `Allergies: ${last.medical["allergies"]}`, last.medical["conditions"]].filter(Boolean).join(" · ")
+                  : "No profile saved"}
+              </dd>
+            </dl>
+          </div>
+        )}
       </section>
 
       <SyncButton />
