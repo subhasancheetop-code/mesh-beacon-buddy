@@ -18,6 +18,42 @@ import { useLocation, FALLBACK_LOCATION } from "@/hooks/use-location";
 
 type Coords = { lat: number; lng: number };
 
+type SosPin = { id: string; name: string; need: string; lat: number; lng: number; at: number };
+type Feedback = { id: string; kind: string; lat: number; lng: number; createdAt: number };
+
+const FEEDBACK_KINDS: { label: string; color: string; emoji: string }[] = [
+  { label: "Road blocked", color: "#dc2626", emoji: "⛔" },
+  { label: "Water rising", color: "#2563eb", emoji: "🌊" },
+  { label: "Bridge broken", color: "#b91c1c", emoji: "🌉" },
+  { label: "Heavy traffic", color: "#ea580c", emoji: "🚗" },
+  { label: "Shortcut", color: "#7c3aed", emoji: "↪" },
+  { label: "Road clear", color: "#16a34a", emoji: "✅" },
+];
+
+const FB_KEY = "raven.road-feedback";
+
+function loadFeedback(): Feedback[] {
+  try {
+    return JSON.parse(localStorage.getItem(FB_KEY) ?? "[]") as Feedback[];
+  } catch {
+    return [];
+  }
+}
+
+/** Demo SOS alerts placed around the user until real mesh alerts arrive. */
+function sosAround(c: Coords): SosPin[] {
+  return [
+    { id: "s1", name: "Priya S.", need: "Medical", lat: c.lat + 0.0012, lng: c.lng + 0.0009, at: Date.now() - 4 * 60000 },
+    { id: "s2", name: "Rahul K.", need: "Trapped", lat: c.lat - 0.0015, lng: c.lng + 0.0018, at: Date.now() - 11 * 60000 },
+  ];
+}
+
+function placeReport(r: CommunityReport, i: number, c: Coords): Coords {
+  if (r.lat != null && r.lng != null) return { lat: r.lat, lng: r.lng };
+  const a = (i + 1) * 2.1;
+  return { lat: c.lat + Math.sin(a) * 0.002, lng: c.lng + Math.cos(a) * 0.002 };
+}
+
 const hospitalAvailability = (open: boolean | null) =>
   open === true
     ? { label: "Treatment available", color: "#16a34a" }
