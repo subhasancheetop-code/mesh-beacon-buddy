@@ -144,7 +144,10 @@ function SosPage() {
       mr.onstop = async () => {
         stream.getTracks().forEach((t) => t.stop());
         const blob = new Blob(chunks.current, { type: mr.mimeType || "audio/webm" });
-        if (blob.size < 500) return toast.error("Recording too short");
+        if (blob.size < 500) {
+          toast.error("Recording too short");
+          return;
+        }
         void sendAlert("voice", await blobToDataUrl(blob));
       };
       mr.start();
