@@ -273,6 +273,18 @@
   }
 }
 
+.map-label-track {
+  display: inline-flex;
+  width: max-content;
+  animation: map-label-scroll 12s linear infinite;
+}
+
+@keyframes map-label-scroll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
 @keyframes sos-pulse {
   0% {
     box-shadow:
@@ -308,6 +320,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .mobile-marquee-track,
+  .map-label-track,
   .sos-glow,
   .radar-ping {
     animation: none;
