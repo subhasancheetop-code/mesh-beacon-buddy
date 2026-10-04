@@ -116,6 +116,10 @@ export function AreaMap({ severityHint }: { severityHint?: { windKph: number; ra
   const addFeedback = useCallback((lat: number, lng: number) => {
     const kind = pickingRef.current;
     if (!kind) return;
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+      setPicking(null);
+      return;
+    }
     setFeedback((prev) => {
       const next = [{ id: crypto.randomUUID(), kind, lat, lng, createdAt: Date.now() }, ...prev];
       localStorage.setItem(FB_KEY, JSON.stringify(next));
