@@ -66,6 +66,29 @@ const hospitalPinSvg = (color: string) => {
   return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
 };
 
+function ScrollingLabel({ text, className = "" }: { text: string; className?: string }) {
+  const viewport = useRef<HTMLSpanElement>(null);
+  const label = useRef<HTMLSpanElement>(null);
+  const [overflows, setOverflows] = useState(false);
+
+  useEffect(() => {
+    const measure = () => setOverflows((label.current?.getBoundingClientRect().width ?? 0) > (viewport.current?.clientWidth ?? 0) + 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    if (viewport.current) observer.observe(viewport.current);
+    return () => observer.disconnect();
+  }, [text]);
+
+  return (
+    <span ref={viewport} title={text} className={`block min-w-0 max-w-full overflow-hidden whitespace-nowrap ${className}`}>
+      <span className={overflows ? "map-label-track" : "inline-block max-w-full truncate align-bottom"}>
+        <span ref={label} className={overflows ? "inline-block shrink-0 pr-8" : "inline-block"}>{text}</span>
+        {overflows && <span aria-hidden="true" className="inline-block shrink-0 pr-8">{text}</span>}
+      </span>
+    </span>
+  );
+}
+
 export function AreaMap({ severityHint }: { severityHint?: { windKph: number; rain: number } }) {
   const { coords, denied } = useLocation();
   const me = coords ?? FALLBACK_LOCATION;
@@ -388,31 +411,31 @@ export function AreaMap({ severityHint }: { severityHint?: { windKph: number; ra
         </ul>
       </section>
 
-      <section className="grid gap-3 sm:grid-cols-2">
+      <section className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
         {facilities.slice(0, 10).map((f) => (
-          <button
+          <Button
             key={f.id}
+            type="button"
+            variant="ghost"
             onClick={() => void navigateTo(f)}
-            className="panel flex items-center gap-3 p-3.5 text-left transition-colors hover:border-primary/40"
+            className="panel flex h-auto min-h-20 w-full min-w-0 max-w-full items-center justify-start gap-3 overflow-hidden p-3.5 text-left transition-colors hover:border-primary/40"
           >
             <span
-              className={`flex h-9 w-9 items-center justify-center rounded-md ${f.kind === "hospital" ? "bg-danger/15 text-danger" : "bg-safe/15 text-safe"}`}
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${f.kind === "hospital" ? "bg-danger/15 text-danger" : "bg-safe/15 text-safe"}`}
             >
               {f.kind === "hospital" ? <Hospital className="h-4 w-4" /> : <Tent className="h-4 w-4" />}
             </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{f.name}</p>
-              <p className="truncate text-xs text-muted-foreground">
-                {formatDistance(distanceMeters(me, f))} · {f.address || "Tap to navigate"}
-              </p>
+            <span className="block min-w-0 flex-1 overflow-hidden">
+              <ScrollingLabel text={f.name} className="text-sm font-medium" />
+              <ScrollingLabel text={`${formatDistance(distanceMeters(me, f))} · ${f.address || "Tap to navigate"}`} className="text-xs text-muted-foreground" />
               {f.kind === "hospital" && (
-                <p className="mt-0.5 text-[11px] font-medium" style={{ color: hospitalAvailability(f.open).color }}>
+                <span className="mt-0.5 block text-[11px] font-medium" style={{ color: hospitalAvailability(f.open).color }}>
                   {hospitalAvailability(f.open).label}
-                </p>
+                </span>
               )}
-            </div>
-            <Crosshair className="h-4 w-4 text-muted-foreground" />
-          </button>
+            </span>
+            <Crosshair className="h-4 w-4 shrink-0 text-muted-foreground" />
+          </Button>
         ))}
         {facilities.length === 0 && (
           <p className="text-xs text-muted-foreground">
