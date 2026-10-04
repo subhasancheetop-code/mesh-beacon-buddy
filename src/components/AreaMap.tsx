@@ -505,6 +505,25 @@ function LiveMap({
           overlays.current.push(marker);
         });
 
+        [...sos, ...sosAround(me)].forEach((s) => {
+          overlays.current.push(
+            new maps.Circle({ map, center: s, radius: 60, fillColor: "#dc2626", fillOpacity: 0.15, strokeColor: "#dc2626", strokeWeight: 1 }),
+          );
+          pin(s, "#dc2626", "!", `<b>SOS · ${s.need}</b><br/>${s.name} · ${timeAgo(s.at)}`, 11);
+        });
+        reports.forEach((r, i) =>
+          pin(
+            placeReport(r, i, me),
+            "#eab308",
+            "R",
+            `<b>${r.category}</b><br/>${r.description}<br/><i>${r.place} · ${timeAgo(r.createdAt)} · ${r.helpers} helping</i>`,
+          ),
+        );
+        feedback.forEach((f) => {
+          const k = FEEDBACK_KINDS.find((x) => x.label === f.kind);
+          pin(f, k?.color ?? "#64748b", k?.emoji ?? "•", `<b>${f.kind}</b><br/>${timeAgo(f.createdAt)}`, 12);
+        });
+
         if (route?.polyline.length) {
           overlays.current.push(
             new maps.Polyline({ map, path: route.polyline, strokeColor: "#2563eb", strokeWeight: 5, strokeOpacity: 0.85 }),
@@ -518,7 +537,7 @@ function LiveMap({
     return () => {
       alive = false;
     };
-  }, [me, facilities, zones, route, onSelect]);
+  }, [me, facilities, zones, route, onSelect, reports, sos, feedback]);
 
   return (
     <>
