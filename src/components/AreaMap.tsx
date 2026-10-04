@@ -277,8 +277,34 @@ export function AreaMap({ severityHint }: { severityHint?: { windKph: number; ra
         )}
 
         {selected && (
-          <div className="absolute inset-x-3 bottom-3 rounded-lg border border-border bg-background/95 p-3 backdrop-blur">
-            <p className="label-mono text-muted-foreground">{selected.kind === "hospital" ? "hospital" : "refuge camp"}</p>
+          <div
+            className="absolute inset-x-3 bottom-3 rounded-lg border border-border bg-background/95 p-3 pt-2 backdrop-blur"
+            onTouchStart={(e) => {
+              dragStartY.current = e.touches[0]?.clientY ?? null;
+            }}
+            onTouchMove={(e) => {
+              const start = dragStartY.current;
+              if (start != null && (e.touches[0]?.clientY ?? 0) - start > 60) {
+                dragStartY.current = null;
+                closeCard();
+              }
+            }}
+            onTouchEnd={() => {
+              dragStartY.current = null;
+            }}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="mx-1 h-1 w-10 shrink-0 self-center rounded-full bg-muted-foreground/40" aria-hidden="true" />
+              <button
+                type="button"
+                aria-label="Close navigation"
+                onClick={closeCard}
+                className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-border bg-card text-muted-foreground transition hover:text-foreground"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <p className="label-mono -mt-2 text-muted-foreground">{selected.kind === "hospital" ? "hospital" : "refuge camp"}</p>
             <div className="mt-0.5 flex items-start justify-between gap-3">
               <div>
                 <p className="font-display font-bold">{selected.name}</p>
