@@ -584,7 +584,7 @@ export function LocateButton({ onClick }: { onClick: () => void }) {
       onClick={onClick}
       aria-label="Go to my current location"
       title="My location"
-      className="absolute bottom-24 right-3 z-10 grid h-11 w-11 place-items-center rounded-full border border-border bg-card text-primary shadow-lg transition hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="absolute bottom-3 left-3 z-10 grid h-11 w-11 place-items-center rounded-full border border-border bg-card text-primary shadow-lg transition hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <LocateFixed className="h-5 w-5" />
     </button>
