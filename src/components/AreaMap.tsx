@@ -116,6 +116,10 @@ export function AreaMap({ severityHint }: { severityHint?: { windKph: number; ra
   const addFeedback = useCallback((lat: number, lng: number) => {
     const kind = pickingRef.current;
     if (!kind) return;
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+      setPicking(null);
+      return;
+    }
     setFeedback((prev) => {
       const next = [{ id: crypto.randomUUID(), kind, lat, lng, createdAt: Date.now() }, ...prev];
       localStorage.setItem(FB_KEY, JSON.stringify(next));
@@ -433,6 +437,24 @@ function LiveMap({
           styles: [{ featureType: "poi", stylers: [{ visibility: "off" }] }],
         });
         const map = mapRef.current;
+        if (!map.__ravenPickListener) {
+          map.__ravenPickListener = true;
+          map.addListener("click", (e: any) => pickRef.current(e.latLng.lat(), e.latLng.lng()));
+        }
+        const info = new maps.InfoWindow();
+        const pin = (pos: any, color: string, label: string, html: string, scale = 9) => {
+          const m = new maps.Marker({
+            map,
+            position: pos,
+            label: label ? { text: label, fontSize: "12px" } : undefined,
+            icon: { path: maps.SymbolPath.CIRCLE, scale, fillColor: color, fillOpacity: 1, strokeColor: "#fff", strokeWeight: 2 },
+          });
+          m.addListener("click", () => {
+            info.setContent(`<div style="font:13px system-ui;color:#111;max-width:220px">${html}</div>`);
+            info.open({ map, anchor: m });
+          });
+          overlays.current.push(m);
+        };
 
         overlays.current.forEach((o) => o?.setMap?.(null));
         overlays.current = [];
@@ -487,6 +509,25 @@ function LiveMap({
           overlays.current.push(marker);
         });
 
+        [...sos, ...sosAround(me)].forEach((s) => {
+          overlays.current.push(
+            new maps.Circle({ map, center: s, radius: 60, fillColor: "#dc2626", fillOpacity: 0.15, strokeColor: "#dc2626", strokeWeight: 1 }),
+          );
+          pin(s, "#dc2626", "!", `<b>SOS · ${s.need}</b><br/>${s.name} · ${timeAgo(s.at)}`, 11);
+        });
+        reports.forEach((r, i) =>
+          pin(
+            placeReport(r, i, me),
+            "#eab308",
+            "R",
+            `<b>${r.category}</b><br/>${r.description}<br/><i>${r.place} · ${timeAgo(r.createdAt)} · ${r.helpers} helping</i>`,
+          ),
+        );
+        feedback.forEach((f) => {
+          const k = FEEDBACK_KINDS.find((x) => x.label === f.kind);
+          pin(f, k?.color ?? "#64748b", k?.emoji ?? "•", `<b>${f.kind}</b><br/>${timeAgo(f.createdAt)}`, 12);
+        });
+
         if (route?.polyline.length) {
           overlays.current.push(
             new maps.Polyline({ map, path: route.polyline, strokeColor: "#2563eb", strokeWeight: 5, strokeOpacity: 0.85 }),
@@ -500,12 +541,18 @@ function LiveMap({
     return () => {
       alive = false;
     };
-  }, [me, facilities, zones, route, onSelect]);
+  }, [me, facilities, zones, route, onSelect, reports, sos, feedback]);
 
   return (
     <>
-      <div ref={node} className="absolute inset-0" aria-label="Live area map with hospitals, camps and danger zones" />
+      <div ref={node} className="absolute inset-0" aria-label="Live area map with hospitals, camps, danger zones, SOS alerts and reports" />
       <LocateButton onClick={() => locateMe(mapRef.current, me)} />
+      {picking && (
+        <div className="absolute inset-x-3 top-3 z-10 flex items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm shadow-lg">
+          <span>Tap the map where: <b>{picking}</b></span>
+          <button aria-label="Cancel" onClick={() => pickRef.current(NaN, NaN)}><X className="h-4 w-4" /></button>
+        </div>
+      )}
       {failed && (
         <div className="absolute inset-0 grid place-items-center p-8 text-center">
           <p className="text-sm text-muted-foreground">Map could not load. Save an offline map when the connection returns.</p>
