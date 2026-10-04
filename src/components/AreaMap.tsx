@@ -433,6 +433,24 @@ function LiveMap({
           styles: [{ featureType: "poi", stylers: [{ visibility: "off" }] }],
         });
         const map = mapRef.current;
+        if (!map.__ravenPickListener) {
+          map.__ravenPickListener = true;
+          map.addListener("click", (e: any) => pickRef.current(e.latLng.lat(), e.latLng.lng()));
+        }
+        const info = new maps.InfoWindow();
+        const pin = (pos: any, color: string, label: string, html: string, scale = 9) => {
+          const m = new maps.Marker({
+            map,
+            position: pos,
+            label: label ? { text: label, fontSize: "12px" } : undefined,
+            icon: { path: maps.SymbolPath.CIRCLE, scale, fillColor: color, fillOpacity: 1, strokeColor: "#fff", strokeWeight: 2 },
+          });
+          m.addListener("click", () => {
+            info.setContent(`<div style="font:13px system-ui;color:#111;max-width:220px">${html}</div>`);
+            info.open({ map, anchor: m });
+          });
+          overlays.current.push(m);
+        };
 
         overlays.current.forEach((o) => o?.setMap?.(null));
         overlays.current = [];
