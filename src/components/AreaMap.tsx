@@ -75,6 +75,12 @@ export function AreaMap({ severityHint }: { severityHint?: { windKph: number; ra
   const [selected, setSelected] = useState<Facility | null>(null);
   const [route, setRoute] = useState<RouteResult | null>(null);
   const [routing, setRouting] = useState(false);
+  const dragStartY = useRef<number | null>(null);
+  const closeCard = useCallback(() => {
+    setSelected(null);
+    setRoute(null);
+    setRouting(false);
+  }, []);
   const [reports, setReports] = useState<CommunityReport[]>([]);
   const [sos, setSos] = useState<SosPin[]>([]);
   const [feedback, setFeedback] = useState<Feedback[]>([]);
