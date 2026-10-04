@@ -541,8 +541,14 @@ function LiveMap({
 
   return (
     <>
-      <div ref={node} className="absolute inset-0" aria-label="Live area map with hospitals, camps and danger zones" />
+      <div ref={node} className="absolute inset-0" aria-label="Live area map with hospitals, camps, danger zones, SOS alerts and reports" />
       <LocateButton onClick={() => locateMe(mapRef.current, me)} />
+      {picking && (
+        <div className="absolute inset-x-3 top-3 z-10 flex items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm shadow-lg">
+          <span>Tap the map where: <b>{picking}</b></span>
+          <button aria-label="Cancel" onClick={() => pickRef.current(NaN, NaN)}><X className="h-4 w-4" /></button>
+        </div>
+      )}
       {failed && (
         <div className="absolute inset-0 grid place-items-center p-8 text-center">
           <p className="text-sm text-muted-foreground">Map could not load. Save an offline map when the connection returns.</p>
