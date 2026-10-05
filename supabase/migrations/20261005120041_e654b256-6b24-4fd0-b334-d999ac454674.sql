@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.validate_supply_pledge() FROM PUBLIC, anon, authenticated;
