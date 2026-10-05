@@ -113,6 +113,80 @@ export type Database = {
         }
         Relationships: []
       }
+      supply_pledges: {
+        Row: {
+          created_at: string
+          device_id: string
+          id: string
+          quantity: number
+          request_id: string
+        }
+        Insert: {
+          created_at?: string
+          device_id: string
+          id: string
+          quantity: number
+          request_id: string
+        }
+        Update: {
+          created_at?: string
+          device_id?: string
+          id?: string
+          quantity?: number
+          request_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supply_pledges_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "supply_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      supply_requests: {
+        Row: {
+          created_at: string
+          description: string
+          device_id: string
+          id: string
+          item_name: string
+          lat: number | null
+          lng: number | null
+          media_path: string | null
+          media_type: string | null
+          place: string
+          quantity_needed: number
+        }
+        Insert: {
+          created_at?: string
+          description?: string
+          device_id: string
+          id: string
+          item_name: string
+          lat?: number | null
+          lng?: number | null
+          media_path?: string | null
+          media_type?: string | null
+          place?: string
+          quantity_needed: number
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          device_id?: string
+          id?: string
+          item_name?: string
+          lat?: number | null
+          lng?: number | null
+          media_path?: string | null
+          media_type?: string | null
+          place?: string
+          quantity_needed?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
