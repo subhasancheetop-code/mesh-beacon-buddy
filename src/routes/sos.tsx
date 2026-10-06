@@ -6,6 +6,7 @@ import { getAddress } from "@/lib/address.functions";
 import { loadMedicalProfile, ageFromDob } from "@/lib/medical-profile";
 import { AppShell } from "@/components/AppShell";
 import { CommunityReports } from "@/components/CommunityReports";
+import { SupplyRequests } from "@/components/SupplyRequests";
 import { SyncButton } from "@/components/SyncButton";
 import { enqueue } from "@/lib/sync";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,8 @@ export const Route = createFileRoute("/sos")({
         property: "og:description",
         content: "Encrypted, internet-free emergency messaging and 250 m SOS broadcast.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: SosPage,
@@ -274,6 +277,7 @@ function SosPage() {
       </section>
 
       <SyncButton />
+      <SupplyRequests place="Your area" />
       <div className="mt-4">
         <CommunityReports place="Your area" />
       </div>
