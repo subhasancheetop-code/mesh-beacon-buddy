@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { supabase } from "@/integrations/supabase/client";
-import { enqueue, pendingSupplyRequests } from "@/lib/sync";
+import { enqueue, pendingSupplyPledges, pendingSupplyRequests } from "@/lib/sync";
 import { fetchSupplyRequests, savePendingMedia, type SupplyRequest } from "@/lib/supply-requests";
 import { timeAgo } from "@/lib/reports";
 
@@ -22,7 +22,7 @@ export function SupplyRequests({ place }: { place: string }) {
   useEffect(() => { navigator.geolocation?.getCurrentPosition((p) => (coordsRef.current = { lat: p.coords.latitude, lng: p.coords.longitude }), () => undefined); }, []);
   useEffect(() => {
     let alive = true;
-    const refresh = async () => { const cloud = await fetchSupplyRequests(); const pending = pendingSupplyRequests(); if (alive) setRequests([...pending, ...cloud.filter((entry) => !pending.some((p) => p.id === entry.id))]); };
+    const refresh = async () => { const cloud = await fetchSupplyRequests(); const pending = pendingSupplyRequests(); const pendingPledges = pendingSupplyPledges(); if (alive) setRequests([...pending, ...cloud.filter((entry) => !pending.some((p) => p.id === entry.id)).map((entry) => ({ ...entry, quantityPledged: entry.quantityPledged + (pendingPledges.get(entry.id) ?? 0) }))]); };
     void refresh(); window.addEventListener("raven:supplies", refresh);
     const channel = supabase.channel("supply-requests-live").on("postgres_changes", { event: "*", schema: "public", table: "supply_requests" }, refresh).on("postgres_changes", { event: "*", schema: "public", table: "supply_pledges" }, refresh).subscribe();
     return () => { alive = false; window.removeEventListener("raven:supplies", refresh); void supabase.removeChannel(channel); };

@@ -27,6 +27,8 @@ export const Route = createFileRoute("/sos")({
         property: "og:description",
         content: "Encrypted, internet-free emergency messaging and 250 m SOS broadcast.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: SosPage,

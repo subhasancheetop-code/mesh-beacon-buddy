@@ -109,6 +109,15 @@ export function pendingSupplyRequests(): SupplyRequest[] {
   }));
 }
 
+export function pendingSupplyPledges(): Map<string, number> {
+  const totals = new Map<string, number>();
+  for (const entry of readOutbox().filter((item) => item.table === "supply_pledges")) {
+    const requestId = String(entry.row["request_id"] ?? "");
+    totals.set(requestId, (totals.get(requestId) ?? 0) + Number(entry.row["quantity"] ?? 0));
+  }
+  return totals;
+}
+
 /** Reports still waiting on this phone to be uploaded. */
 export function pendingReports(): CommunityReport[] {
   return readOutbox()
