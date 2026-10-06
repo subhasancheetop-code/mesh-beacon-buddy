@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { CommunityReport } from "@/lib/reports";
+import type { SupplyRequest } from "@/lib/supply-requests";
+import { deletePendingMedia, takePendingMedia } from "@/lib/supply-requests";
 
 /**
  * Two stores:
@@ -10,7 +12,7 @@ import type { CommunityReport } from "@/lib/reports";
  * the outbox is uploaded and each uploaded item is removed from the phone.
  */
 
-type OutboxTable = "community_reports" | "sos_alerts" | "chat_backups";
+type OutboxTable = "community_reports" | "sos_alerts" | "chat_backups" | "supply_requests" | "supply_pledges";
 type OutboxItem = { id: string; table: OutboxTable; row: Record<string, unknown>; queuedAt: number };
 
 const OUTBOX_KEY = "raven.outbox";
@@ -53,21 +55,58 @@ export function flushOutbox() {
     let sent = 0;
     let failed = 0;
     for (const item of readOutbox()) {
-      const { error } = await supabase.from(item.table).insert(item.row as never);
+      const row = { ...item.row };
+      const mediaId = typeof row["media_pending_id"] === "string" ? row["media_pending_id"] : null;
+      if (item.table === "supply_requests" && mediaId) {
+        const blob = await takePendingMedia(mediaId).catch(() => null);
+        if (blob) {
+          const originalName = typeof row["media_name"] === "string" ? row["media_name"] : "attachment";
+          const extension = originalName.split(".").pop()?.replace(/[^a-zA-Z0-9]/g, "") || (blob.type.startsWith("video/") ? "webm" : "jpg");
+          const path = `requests/${item.id}.${extension}`;
+          const upload = await supabase.storage.from("emergency-media").upload(path, blob, { contentType: blob.type, upsert: false });
+          if (upload.error) {
+            failed++;
+            continue;
+          }
+          row["media_path"] = path;
+        }
+      }
+      delete row["media_pending_id"];
+      delete row["media_name"];
+      const { error } = await supabase.from(item.table).insert(row as never);
       // Duplicate id means it was already uploaded — safe to drop locally.
       if (!error || error.code === "23505") {
         writeOutbox(readOutbox().filter((x) => x.id !== item.id));
+        if (mediaId) await deletePendingMedia(mediaId).catch(() => undefined);
         sent++;
       } else {
         failed++;
       }
     }
-    if (sent) window.dispatchEvent(new Event("raven:reports"));
+    if (sent) {
+      window.dispatchEvent(new Event("raven:reports"));
+      window.dispatchEvent(new Event("raven:supplies"));
+    }
     return { sent, failed };
   })().finally(() => {
     flushing = null;
   });
   return flushing;
+}
+
+export function pendingSupplyRequests(): SupplyRequest[] {
+  return readOutbox().filter((entry) => entry.table === "supply_requests").map((entry) => ({
+    id: entry.id,
+    itemName: String(entry.row["item_name"] ?? ""),
+    quantityNeeded: Number(entry.row["quantity_needed"] ?? 0),
+    quantityPledged: 0,
+    description: String(entry.row["description"] ?? ""),
+    place: String(entry.row["place"] ?? ""),
+    mediaUrl: null,
+    mediaType: entry.row["media_type"] === "video" ? "video" : entry.row["media_type"] === "image" ? "image" : null,
+    createdAt: new Date(String(entry.row["created_at"])).getTime(),
+    pending: true,
+  }));
 }
 
 /** Reports still waiting on this phone to be uploaded. */

@@ -31,14 +31,14 @@ export function SupplyRequests({ place }: { place: string }) {
   const clearMedia = () => { if (mediaUrl) URL.revokeObjectURL(mediaUrl); setMedia(null); setMediaUrl(null); if (fileRef.current) fileRef.current.value = ""; };
   const pickMedia = (file?: File) => {
     if (!file) return;
-    if (!file.type.startsWith("image/") && !file.type.startsWith("video/")) return toast.error("Choose a photo or video");
-    if (file.size > 15_000_000) return toast.error("File is too large", { description: "Choose a photo or video under 15 MB." });
+    if (!file.type.startsWith("image/") && !file.type.startsWith("video/")) { toast.error("Choose a photo or video"); return; }
+    if (file.size > 15_000_000) { toast.error("File is too large", { description: "Choose a photo or video under 15 MB." }); return; }
     if (mediaUrl) URL.revokeObjectURL(mediaUrl); setMedia(file); setMediaUrl(URL.createObjectURL(file));
   };
   const submit = async () => {
     const needed = Number(quantity);
-    if (!item.trim()) return toast.error("Enter the item you need");
-    if (!Number.isInteger(needed) || needed < 1 || needed > 100000) return toast.error("Enter a quantity between 1 and 100,000");
+    if (!item.trim()) { toast.error("Enter the item you need"); return; }
+    if (!Number.isInteger(needed) || needed < 1 || needed > 100000) { toast.error("Enter a quantity between 1 and 100,000"); return; }
     const id = crypto.randomUUID(); if (media) await savePendingMedia(id, media);
     enqueue("supply_requests", { id, item_name: item.trim(), quantity_needed: needed, description: description.trim(), place: where.trim() || place, lat: coordsRef.current.lat ?? null, lng: coordsRef.current.lng ?? null, media_pending_id: media ? id : null, media_name: media?.name ?? null, media_type: media ? (media.type.startsWith("video/") ? "video" : "image") : null, created_at: new Date().toISOString() });
     window.dispatchEvent(new Event("raven:supplies")); setItem(""); setQuantity(""); setDescription(""); setWhere(""); clearMedia(); setOpen(false);
@@ -46,7 +46,7 @@ export function SupplyRequests({ place }: { place: string }) {
   };
   const pledge = (request: SupplyRequest) => {
     const remaining = request.quantityNeeded - request.quantityPledged; const amount = Number(giving[request.id]);
-    if (!Number.isInteger(amount) || amount < 1 || amount > remaining) return toast.error(`Enter a quantity from 1 to ${remaining}`);
+    if (!Number.isInteger(amount) || amount < 1 || amount > remaining) { toast.error(`Enter a quantity from 1 to ${remaining}`); return; }
     enqueue("supply_pledges", { id: crypto.randomUUID(), request_id: request.id, quantity: amount });
     setRequests((current) => current.map((entry) => entry.id === request.id ? { ...entry, quantityPledged: entry.quantityPledged + amount } : entry));
     setGiving((current) => ({ ...current, [request.id]: "" })); toast.success(`You offered ${amount} ${request.itemName}`);
