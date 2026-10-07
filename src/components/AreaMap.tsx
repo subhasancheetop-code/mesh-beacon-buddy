@@ -3,11 +3,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { LocateFixed, Download, Hospital, Tent, Crosshair, Route as RouteIcon, WifiOff, Trash2, Loader2, MessageSquareWarning, X } from "lucide-react";
+import { LocateFixed, Download, Hospital, Tent, Crosshair, Route as RouteIcon, WifiOff, Trash2, Loader2, MessageSquareWarning, X, PackageOpen, HandHeart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { loadGoogleMaps } from "@/lib/google-maps";
 import { getNearbyFacilities, getRouteTo, type Facility, type RouteResult } from "@/lib/places.functions";
-import { fetchCloudReports, fetchSosAlerts, pendingReports } from "@/lib/sync";
+import { enqueue, fetchCloudReports, fetchSosAlerts, pendingReports, pendingSupplyPledges, pendingSupplyRequests } from "@/lib/sync";
+import { fetchSupplyRequests, type SupplyRequest } from "@/lib/supply-requests";
+import { Input } from "@/components/ui/input";
+import { Progress } from "@/components/ui/progress";
 import { timeAgo, type CommunityReport } from "@/lib/reports";
 import { supabase } from "@/integrations/supabase/client";
 import { buildLocalZones, severityFromWeather, zoneHex, type LocalZone } from "@/lib/zones";
@@ -108,6 +111,49 @@ export function AreaMap({ severityHint }: { severityHint?: { windKph: number; ra
   const [sos, setSos] = useState<SosPin[]>([]);
   const [feedback, setFeedback] = useState<Feedback[]>([]);
   const [picking, setPicking] = useState<string | null>(null);
+  const [supplies, setSupplies] = useState<SupplyRequest[]>([]);
+  const [supply, setSupply] = useState<SupplyRequest | null>(null);
+  const [giveAmount, setGiveAmount] = useState("");
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      const cloud = await fetchSupplyRequests();
+      const pending = pendingSupplyRequests();
+      const pledges = pendingSupplyPledges();
+      const all = [...pending, ...cloud.filter((c) => !pending.some((p) => p.id === c.id)).map((c) => ({ ...c, quantityPledged: c.quantityPledged + (pledges.get(c.id) ?? 0) }))];
+      if (!alive) return;
+      const active = all.filter((r) => r.quantityPledged < r.quantityNeeded);
+      setSupplies(active);
+      setSupply((cur) => (cur ? all.find((r) => r.id === cur.id) ?? null : null));
+    };
+    void load();
+    window.addEventListener("raven:supplies", load);
+    const ch = supabase
+      .channel("area-supplies")
+      .on("postgres_changes", { event: "*", schema: "public", table: "supply_requests" }, () => void load())
+      .on("postgres_changes", { event: "*", schema: "public", table: "supply_pledges" }, () => void load())
+      .subscribe();
+    return () => {
+      alive = false;
+      window.removeEventListener("raven:supplies", load);
+      void supabase.removeChannel(ch);
+    };
+  }, []);
+  const pledgeSupply = (r: SupplyRequest) => {
+    const remaining = r.quantityNeeded - r.quantityPledged;
+    const amount = Number(giveAmount);
+    if (!Number.isInteger(amount) || amount < 1 || amount > remaining) {
+      toast.error(`Enter a quantity from 1 to ${remaining}`);
+      return;
+    }
+    enqueue("supply_pledges", { id: crypto.randomUUID(), request_id: r.id, quantity: amount });
+    const updated = { ...r, quantityPledged: r.quantityPledged + amount };
+    setSupplies((cur) => cur.map((x) => (x.id === r.id ? updated : x)).filter((x) => x.quantityPledged < x.quantityNeeded));
+    setSupply(updated);
+    setGiveAmount("");
+    window.dispatchEvent(new Event("raven:supplies"));
+    toast.success(`You offered ${amount} ${r.itemName}`);
+  };
   const pickingRef = useRef<string | null>(null);
   pickingRef.current = picking;
 
@@ -292,6 +338,8 @@ export function AreaMap({ severityHint }: { severityHint?: { windKph: number; ra
             reports={reports}
             sos={sos}
             feedback={feedback}
+            supplies={supplies}
+            onSupply={(r) => { setSupply(r); setGiveAmount(""); }}
             picking={picking}
             onPickSpot={addFeedback}
           />
@@ -368,7 +416,60 @@ export function AreaMap({ severityHint }: { severityHint?: { windKph: number; ra
             ) : null}
           </div>
         )}
+        {supply && (() => {
+          const supplied = Math.min(supply.quantityPledged, supply.quantityNeeded);
+          const remaining = supply.quantityNeeded - supplied;
+          return (
+            <div className="absolute inset-x-3 bottom-3 rounded-lg border border-border bg-background/95 p-3 backdrop-blur">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="label-mono text-muted-foreground">supply request · {supply.pending ? "waiting to sync" : timeAgo(supply.createdAt)}</p>
+                  <p className="font-display font-bold">{supply.itemName}</p>
+                  <p className="truncate text-xs text-muted-foreground">{supply.place}</p>
+                </div>
+                <button type="button" aria-label="Close supply request" onClick={() => setSupply(null)} className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-border bg-card text-muted-foreground hover:text-foreground">
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              {supply.mediaUrl && supply.mediaType === "image" && <img src={supply.mediaUrl} alt={`Request for ${supply.itemName}`} className="mt-2 h-24 w-full rounded-md object-cover" />}
+              {supply.mediaUrl && supply.mediaType === "video" && <video src={supply.mediaUrl} controls preload="metadata" className="mt-2 h-24 w-full rounded-md object-cover" />}
+              {supply.description && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{supply.description}</p>}
+              <div className="mt-2 flex items-baseline justify-between text-xs"><strong className="tabular-nums">{supplied} of {supply.quantityNeeded} supplied</strong><span className="font-medium text-primary">{remaining} left</span></div>
+              <Progress value={(supplied / supply.quantityNeeded) * 100} className="mt-1.5 h-2" />
+              {remaining > 0 && !supply.pending ? (
+                <div className="mt-2 flex gap-2">
+                  <Input className="min-w-0" type="number" min="1" max={remaining} inputMode="numeric" value={giveAmount} onChange={(e) => setGiveAmount(e.target.value)} placeholder={`I can give (max ${remaining})`} />
+                  <Button onClick={() => pledgeSupply(supply)}><HandHeart className="h-4 w-4" /> Give</Button>
+                </div>
+              ) : (
+                <p className="mt-2 text-xs text-muted-foreground">{remaining === 0 ? "Fully supplied — thank you!" : "Pledging opens once this request syncs."}</p>
+              )}
+            </div>
+          );
+        })()}
       </div>
+
+      <section className="panel p-4">
+        <h2 className="flex items-center gap-2 text-sm font-semibold"><PackageOpen className="h-4 w-4 text-primary" /> Supplies needed nearby</h2>
+        <ul className="mt-3 space-y-2">
+          {supplies.map((r) => {
+            const remaining = r.quantityNeeded - r.quantityPledged;
+            return (
+              <li key={r.id}>
+                <button type="button" onClick={() => { setSelected(null); setSupply(r); setGiveAmount(""); }} className="flex w-full min-w-0 items-center gap-3 rounded-md border border-border p-2.5 text-left hover:border-primary/40">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-primary/15 text-primary"><PackageOpen className="h-4 w-4" /></span>
+                  <span className="min-w-0 flex-1">
+                    <ScrollingLabel text={r.itemName} className="text-sm font-medium" />
+                    <ScrollingLabel text={`${r.place}${r.lat == null ? " · no map location" : ""}`} className="text-xs text-muted-foreground" />
+                  </span>
+                  <span className="shrink-0 text-right text-xs"><strong className="block tabular-nums text-primary">{remaining} left</strong><span className="text-muted-foreground">of {r.quantityNeeded}</span></span>
+                </button>
+              </li>
+            );
+          })}
+          {supplies.length === 0 && <li className="text-xs text-muted-foreground">No open supply requests right now.</li>}
+        </ul>
+      </section>
 
       <section className="panel p-4">
         <p className="label-mono flex items-center gap-1.5 text-muted-foreground">
@@ -456,6 +557,8 @@ function LiveMap({
   reports,
   sos,
   feedback,
+  supplies,
+  onSupply,
   picking,
   onPickSpot,
 }: {
@@ -467,6 +570,8 @@ function LiveMap({
   reports: CommunityReport[];
   sos: SosPin[];
   feedback: Feedback[];
+  supplies: SupplyRequest[];
+  onSupply: (r: SupplyRequest) => void;
   picking: string | null;
   onPickSpot: (lat: number, lng: number) => void;
 }) {
@@ -583,6 +688,20 @@ function LiveMap({
           pin(f, k?.color ?? "#64748b", k?.emoji ?? "•", `<b>${f.kind}</b><br/>${timeAgo(f.createdAt)}`, 12);
         });
 
+        supplies.forEach((r) => {
+          if (r.lat == null || r.lng == null) return;
+          const left = r.quantityNeeded - r.quantityPledged;
+          const m = new maps.Marker({
+            map,
+            position: { lat: r.lat, lng: r.lng },
+            title: `${r.itemName} — ${left} of ${r.quantityNeeded} still needed`,
+            label: { text: "📦", fontSize: "13px" },
+            icon: { path: maps.SymbolPath.CIRCLE, scale: 12, fillColor: "#7c3aed", fillOpacity: 1, strokeColor: "#fff", strokeWeight: 2 },
+          });
+          m.addListener("click", () => onSupply(r));
+          overlays.current.push(m);
+        });
+
         if (route?.polyline.length) {
           overlays.current.push(
             new maps.Polyline({ map, path: route.polyline, strokeColor: "#2563eb", strokeWeight: 5, strokeOpacity: 0.85 }),
@@ -596,7 +715,7 @@ function LiveMap({
     return () => {
       alive = false;
     };
-  }, [me, facilities, zones, route, onSelect, reports, sos, feedback]);
+  }, [me, facilities, zones, route, onSelect, reports, sos, feedback, supplies, onSupply]);
 
   return (
     <>

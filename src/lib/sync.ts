@@ -105,6 +105,8 @@ export function pendingSupplyRequests(): SupplyRequest[] {
     mediaUrl: null,
     mediaType: entry.row["media_type"] === "video" ? "video" : entry.row["media_type"] === "image" ? "image" : null,
     createdAt: new Date(String(entry.row["created_at"])).getTime(),
+    lat: entry.row["lat"] == null ? null : Number(entry.row["lat"]),
+    lng: entry.row["lng"] == null ? null : Number(entry.row["lng"]),
     pending: true,
   }));
 }
