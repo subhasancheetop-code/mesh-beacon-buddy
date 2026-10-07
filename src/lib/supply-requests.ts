@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 
-export type SupplyRequest = { id: string; itemName: string; quantityNeeded: number; quantityPledged: number; description: string; place: string; mediaUrl: string | null; mediaType: "image" | "video" | null; createdAt: number; pending?: boolean };
+export type SupplyRequest = { id: string; itemName: string; quantityNeeded: number; quantityPledged: number; description: string; place: string; mediaUrl: string | null; mediaType: "image" | "video" | null; createdAt: number; lat?: number | null; lng?: number | null; pending?: boolean };
 const DB_NAME = "raven-offline-media";
 const STORE = "files";
 
@@ -49,5 +49,5 @@ export async function fetchSupplyRequests(): Promise<SupplyRequest[]> {
   const paths = requests.flatMap((request) => request.media_path ? [request.media_path] : []);
   const signed = paths.length ? await supabase.storage.from("emergency-media").createSignedUrls(paths, 3600) : { data: [] as { path: string; signedUrl: string }[] };
   const mediaUrls = new Map((signed.data ?? []).map((entry) => [entry.path, entry.signedUrl]));
-  return requests.map((request) => ({ id: request.id, itemName: request.item_name, quantityNeeded: request.quantity_needed, quantityPledged: totals.get(request.id) ?? 0, description: request.description, place: request.place, mediaUrl: request.media_path ? mediaUrls.get(request.media_path) ?? null : null, mediaType: request.media_type === "image" || request.media_type === "video" ? request.media_type : null, createdAt: new Date(request.created_at).getTime() }));
+  return requests.map((request) => ({ id: request.id, itemName: request.item_name, quantityNeeded: request.quantity_needed, quantityPledged: totals.get(request.id) ?? 0, description: request.description, place: request.place, mediaUrl: request.media_path ? mediaUrls.get(request.media_path) ?? null : null, mediaType: request.media_type === "image" || request.media_type === "video" ? request.media_type : null, createdAt: new Date(request.created_at).getTime(), lat: request.lat, lng: request.lng }));
 }
